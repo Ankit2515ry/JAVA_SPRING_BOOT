@@ -1,4 +1,7 @@
-# Java Basics
+# Core Java
+
+- **Video:** [starts at 00:00:00](https://www.youtube.com/watch?v=q6z_UCBM5Ek)
+- **Source code:** [navinreddy20/Javacode](https://github.com/navinreddy20/Javacode)
 
 ## 1. Installing the JDK and VS Code
 
@@ -476,6 +479,212 @@ System.out.println("C:\\Users");        // C:\Users
 - `int x = null;` is an error, because a primitive cannot be `null`.
 - `double d = 56;` works and stores `56.0`, because an `int` fits in a `double`.
 
+## 17. Type Conversion and Casting
+
+Sometimes a value of one type has to be stored in a variable of another type. There are two ways this happens:
+
+| | Conversion (implicit / widening) | Casting (explicit / narrowing) |
+|---|---|---|
+| Direction | Smaller range → larger range | Larger range → smaller range |
+| Done by | Java, automatically | You, using `(type)` |
+| Data loss | Usually none | Possible |
+| Example | `int a = b;` (`b` is a `byte`) | `byte b = (byte) a;` (`a` is an `int`) |
+
+### Conversion (automatic)
+
+```java
+byte b = 125;
+int a = b;      // byte fits in int
+double d = 10;  // stores 10.0
+```
+
+Java converts automatically in this direction:
+
+```text
+byte → short → int → long → float → double
+               ↑
+              char
+```
+
+`long` (8 bytes) converts to `float` (4 bytes) automatically because `float` has a larger *range*. It has less *precision*, though, so large `int` and `long` values can lose some digits.
+
+### Casting (manual)
+
+```java
+int a = 10;
+byte b = a;         // error: possible lossy conversion from int to byte
+byte c = (byte) a;  // works
+```
+
+**Decimal to integer:** the decimal part is removed, not rounded.
+
+```java
+int t = (int) 5.6f;  // 5
+```
+
+**Value too big for the type:** it wraps around. A `byte` has 256 possible values, so Java keeps the remainder after dividing by 256:
+
+```java
+byte k = (byte) 257;  // 1     (257 - 256)
+byte m = (byte) 130;  // -126  (130 - 256, because byte stops at 127)
+```
+
+**`char` and `int`:**
+
+```java
+int n = (int) 'A';   // 65
+char c = (char) 98;  // 'b'
+```
+
+### What cannot be cast
+
+- `boolean` cannot be converted to or from any other primitive type.
+- A `String` cannot be cast to a number. Use a method instead:
+
+```java
+int n = (int) "5";              // error
+int m = Integer.parseInt("5");  // 5
+```
+
+## 18. Type Promotion
+
+In arithmetic, Java automatically **promotes** `byte`, `short` and `char` to `int` before calculating.
+
+```java
+byte a = 10;
+byte b = 20;
+int t = a * b;   // 200
+byte r = a * b;  // error: the result is an int
+```
+
+This is useful here, because 200 does not fit in a `byte`.
+
+If the operands have different types, the result uses the larger one:
+
+| If either operand is | Result |
+|---|---|
+| `double` | `double` |
+| otherwise `float` | `float` |
+| otherwise `long` | `long` |
+| otherwise | `int` |
+
+```java
+System.out.println(5 / 2);           // 2    (int / int)
+System.out.println((double) 5 / 2);  // 2.5  (double / int)
+System.out.println((double) (5 / 2)); // 2.0  (divided first, then cast)
+```
+
+**Promotion stops at `int`.** Two `int` values give an `int`, even when the result is too big or you store it in a `long`:
+
+```java
+long w = 1000000 * 1000000;   // -727379968 (overflowed before being stored)
+long x = 1000000L * 1000000;  // 1000000000000
+```
+
+## 19. Operators
+
+An **operator** does something with values. The values are called **operands**. In `a + b`, the operator is `+` and the operands are `a` and `b`.
+
+### Arithmetic operators
+
+For `num1 = 7` and `num2 = 5`:
+
+| Operator | Meaning | Example | Result |
+|---|---|---|---|
+| `+` | Add | `num1 + num2` | 12 |
+| `-` | Subtract | `num1 - num2` | 2 |
+| `*` | Multiply | `num1 * num2` | 35 |
+| `/` | Divide (quotient) | `num1 / num2` | 1 |
+| `%` | Modulus (remainder) | `num1 % num2` | 2 |
+
+- `%` is often used to check for even numbers: `n % 2 == 0`.
+- With a negative number, `%` takes the sign of the left side: `-7 % 5` is `-2`.
+- Dividing an integer by zero throws an `ArithmeticException` at runtime. `7.0 / 0` gives `Infinity`.
+
+### Assignment operators
+
+`=` stores a value. The compound forms calculate and store in one step:
+
+| Short form | Same as |
+|---|---|
+| `num += 2` | `num = num + 2` |
+| `num -= 2` | `num = num - 2` |
+| `num *= 2` | `num = num * 2` |
+| `num /= 2` | `num = num / 2` |
+| `num %= 2` | `num = num % 2` |
+
+There is one difference: compound operators also cast the result for you.
+
+```java
+byte c = 10;
+c = c + 5;  // error: c + 5 is an int
+c += 5;     // works, c is 15
+```
+
+## 20. Increment and Decrement
+
+`++` adds 1 and `--` subtracts 1.
+
+| Form | Name | What it does |
+|---|---|---|
+| `++num` | Pre-increment | Adds 1, **then** gives the value |
+| `num++` | Post-increment | Gives the value, **then** adds 1 |
+| `--num` | Pre-decrement | Subtracts 1, then gives the value |
+| `num--` | Post-decrement | Gives the value, then subtracts 1 |
+
+On its own line, `num++;` and `++num;` have the same effect. The difference matters only when you use the value in the same statement:
+
+```java
+int num = 7;
+int result = num++;  // result = 7, num = 8
+
+num = 7;
+result = ++num;      // result = 8, num = 8
+```
+
+**Remember:** look at what comes first. In `++num` the `++` comes first, so it adds first. In `num++` the `num` comes first, so it gives the value first.
+
+**Interview favourites:**
+
+```java
+int n = 5;
+n = n++;              // n is still 5: the old value is stored back
+
+n = 5;
+int z = n++ + ++n;    // 5 + 7 = 12, and n is 7
+```
+
+Java evaluates operands from left to right, so these results are always the same. In C and C++, `n++ + ++n` is undefined behaviour. Avoid writing code like this in real programs.
+
+## 21. Relational Operators
+
+Relational operators compare two values. The result is always a `boolean`.
+
+For `x = 6` and `y = 5`:
+
+| Operator | Meaning | Example | Result |
+|---|---|---|---|
+| `<` | Less than | `x < y` | `false` |
+| `>` | Greater than | `x > y` | `true` |
+| `<=` | Less than or equal to | `x <= y` | `false` |
+| `>=` | Greater than or equal to | `x >= y` | `true` |
+| `==` | Equal to | `x == y` | `false` |
+| `!=` | Not equal to | `x != y` | `true` |
+
+```java
+int x = 6;
+int y = 5;
+boolean result = x > y;
+System.out.println(result);  // true
+```
+
+**Easy to get wrong:**
+
+- `=` stores a value and `==` compares. `if (x = 5)` is an error in Java when `x` is an `int`.
+- Types are promoted before comparing, so `5 == 5.0` and `'A' == 65` are both `true`.
+- Avoid `==` with decimals: `0.1 + 0.2 == 0.3` is `false`.
+- Compare the text of `String` values with `.equals()`, not `==`. `==` checks whether both refer to the same object.
+
 ## Quick Revision
 
 | Term | One line |
@@ -494,6 +703,11 @@ System.out.println("C:\\Users");        // C:\Users
 | Non-primitive | Holds a reference to an object |
 | Unicode | Gives every character a number |
 | Literal | Fixed value written directly in the code |
+| Conversion | Automatic change from a smaller range to a larger one |
+| Casting | Manual change using `(type)`; may lose data |
+| Type promotion | `byte`, `short` and `char` become `int` in arithmetic |
+| `++num` / `num++` | Add first, then use / use first, then add |
+| Relational operators | Compare two values and give a `boolean` |
 
 ## Check Yourself
 
@@ -509,6 +723,11 @@ System.out.println("C:\\Users");        // C:\Users
 10. One `.java` file has three classes. How many `.class` files are created?
 11. In `int age = 20;`, which part is the variable and which is the literal?
 12. What does `System.out.println(012);` print, and why?
+13. What is the difference between conversion and casting?
+14. What is the value of `(byte) 257`, and why?
+15. Why does `byte r = a * b;` fail when `a` and `b` are both `byte`?
+16. If `num` is 7, what are `result` and `num` after `int result = num++;`?
+17. What is the difference between `=` and `==`?
 
 <details>
 <summary>Answers</summary>
@@ -525,5 +744,10 @@ System.out.println("C:\\Users");        // C:\Users
 10. Three, one for each class.
 11. `age` is the variable and `20` is the literal.
 12. `10`. The leading zero makes it octal: 1 × 8 + 2 = 10.
+13. Conversion is automatic and goes to a larger range. Casting is written by you and can lose data.
+14. `1`. A `byte` has 256 values, so it wraps around: 257 - 256 = 1.
+15. Java promotes both to `int`, so the result is an `int`. Use `int r` or cast with `(byte) (a * b)`.
+16. `result` is 7 and `num` is 8.
+17. `=` stores a value. `==` compares two values and gives `true` or `false`.
 
 </details>
