@@ -1484,41 +1484,163 @@ It grows automatically, like a C++ `vector`. `ensureCapacity()` is useful when y
 
 `sb.equals(...)` does not compare text. Use `sb.toString().equals(...)`.
 
-## 40. `static`
+## 40. `static` and Class Loading
 
-A `static` member belongs to the **class**, so all objects share one copy.
+A `static` member belongs to the **class**, so all objects share one copy. A member without `static` belongs to each **object** (instance).
 
 ```java
 class Mobile {
-    String brand;        // each object has its own
-    static String name;  // shared by all objects
+    String brand;        // instance variables: each object has its own
+    int price;
+    static String name;  // static variable: shared by all objects
 
     static {             // static block
         name = "Phone";
+        System.out.println("in static block");
     }
 
-    static void show(Mobile m) {
-        System.out.println(m.brand + " : " + name);
+    Mobile() {           // constructor
+        System.out.println("in constructor");
+    }
+
+    void show() {                     // instance method
+        System.out.println(brand + " : " + price + " : " + name);
+    }
+
+    static void show1(Mobile obj) {   // static method
+        System.out.println(obj.brand + " : " + obj.price + " : " + name);
     }
 }
 ```
 
+### Static variable vs instance variable
+
 ```java
-Mobile m = new Mobile();
-m.brand = "Apple";
-Mobile.name = "SmartPhone";  // use the class name
-Mobile.show(m);              // Apple : SmartPhone
+Mobile a = new Mobile();
+a.brand = "Apple";
+a.price = 1500;
+
+Mobile b = new Mobile();
+b.brand = "Samsung";
+b.price = 1700;
+
+Mobile.name = "SmartPhone";  // changes it for every object
+a.show();  // Apple : 1500 : SmartPhone
+b.show();  // Samsung : 1700 : SmartPhone
 ```
 
-| | Meaning |
+```text
+a ─→ [ brand = "Apple",   price = 1500 ] ─┐
+                                          ├─→ Mobile.name = "SmartPhone" (one copy)
+b ─→ [ brand = "Samsung", price = 1700 ] ─┘
+```
+
+| | Instance variable | Static variable |
+|---|---|---|
+| Belongs to | Each object | The class |
+| Copies | One per object | One in total |
+| Created when | The object is created | The class is loaded |
+| Use it with | `a.brand` | `Mobile.name` |
+| Example use | Name, price, age | Object counter, shared setting, constant |
+
+`a.name` also works but is misleading, because it looks as if only `a` changes. Use the class name.
+
+A common use is counting objects:
+
+```java
+class Counter {
+    static int count;
+    Counter() { count++; }  // Counter.count is 3 after creating 3 objects
+}
+```
+
+### Static method vs instance method
+
+| | Instance method | Static method |
+|---|---|---|
+| Called with | An object: `a.show()` | The class: `Mobile.show1(a)` |
+| Can directly use instance variables | Yes | **No** |
+| Can directly use static variables | Yes | Yes |
+| Has `this` | Yes | No |
+
+A static method is called without an object, so Java cannot know **whose** `brand` you mean:
+
+```java
+static void test() {
+    System.out.println(name);   // works: static
+    System.out.println(brand);  // error: non-static variable brand cannot be
+                                // referenced from a static context
+}
+```
+
+**Solution: pass the object.** `show1(Mobile obj)` uses `obj.brand`, so it is clear which object is meant. Creating an object inside the static method also works.
+
+The same rule applies to methods: a static method cannot call an instance method without an object.
+
+**Why `main` is `static`:** the JVM can call it without creating an object. This is also why calling your own non-static method directly from `main` gives the error above.
+
+`static` cannot be used for a local variable inside a method, unlike in C++.
+
+### Static block
+
+A static block sets up static variables. It runs **once**, however many objects you create. A constructor runs once for **each** object.
+
+```java
+Mobile a = new Mobile();
+Mobile b = new Mobile();
+```
+
+```text
+in static block
+in constructor
+in constructor
+```
+
+Do not set a static variable in the constructor, because every new object would set it again.
+
+### Class loader: the class comes first, then objects
+
+Before the JVM can create an object, it needs the class. The **class loader** is the part of the JVM that finds the `.class` file and loads it into memory.
+
+```text
+new Mobile()
+   │
+   ├─ First time only:
+   │    1. Load        class loader reads Mobile.class
+   │    2. Link        check the bytecode; static variables get default values
+   │    3. Initialize  set static variables and run static blocks
+   │
+   └─ Every time:
+        4. Create the object in the heap
+        5. Run the constructor
+```
+
+A class is initialized when it is **first used**, not when the program starts. First use means creating an object, calling a static method or using a static variable. Constants (`static final` with a fixed value) are an exception. If you never use `Mobile`, its static block never runs. Writing only `Mobile m;` does not run it either.
+
+Java has three built-in class loaders:
+
+| Class loader | Loads |
 |---|---|
-| **Static variable** | One copy shared by all objects |
-| **Static method** | Called with the class name, without an object |
-| **Static block** | Runs once, when the class is initialized, before any constructor |
+| Bootstrap | Core Java classes such as `String` |
+| Platform | Other classes that come with the JDK, such as `java.sql` |
+| Application | Your classes and added libraries |
 
-A static method cannot directly use instance variables, because it has no `this` object. Pass an object to it, as `show(Mobile m)` does.
+### `Class.forName()`
 
-This is why `main` is `static`: the JVM can call it without creating an object.
+Loads and initializes a class **without creating an object**:
+
+```java
+public static void main(String[] args) throws ClassNotFoundException {
+    Class.forName("Mobile");  // prints: in static block
+}
+```
+
+- The constructor does not run.
+- Calling it again does not run the static block again.
+- The name is a `String`, so the compiler cannot check it. A wrong name throws `ClassNotFoundException` at runtime, which is why `throws` is needed.
+- If the class is in a package, use the full name, such as `"com.example.Mobile"`.
+
+**Where you will see it:** in JDBC, `Class.forName("org.postgresql.Driver")` loads the database driver, and the driver registers itself in its static block. Modern drivers are loaded automatically, so this line is usually not needed now. Spring and Hibernate also load classes by name.
 
 ## 41. Encapsulation
 
@@ -1701,21 +1823,865 @@ public Human() {
 }
 ```
 
-### Anonymous object
+## 44. Naming Conventions
 
-An object without a variable name. It is useful when you need it only once:
+Java uses **camel casing**: words are joined without spaces, and each new word starts with a capital letter.
+
+| For | Style | Examples |
+|---|---|---|
+| Class and interface | Every word starts with a capital (PascalCase) | `Calc`, `Runnable`, `MyData` |
+| Variable and method | First word small, next words capital (camelCase) | `marks`, `show()`, `showMyMarks()` |
+| Constant | All capitals, words joined with `_` | `PI`, `BRAND`, `MAX_SIZE` |
+| Package | All small letters | `com.telusko.app` |
+
+The style tells you what a name is, even without seeing its declaration:
+
+| Name | What it is |
+|---|---|
+| `age` | Variable |
+| `DATA` | Constant |
+| `show()` | Method: small letter with brackets |
+| `Human()` | Constructor: capital letter with brackets |
+
+These are conventions, not rules. The code compiles without them, but other developers expect them. `show_my_marks()` (snake_case) is common in Python, not in Java.
+
+## 45. Creating and Assigning Objects
+
+`Human obj = new Human();` does two separate things:
 
 ```java
-new Human(18, "Navin").getAge();
+Human obj;          // 1. declare a reference: on the stack, no object yet
+obj = new Human();  // 2. create the object in the heap and store its address
 ```
 
-### Naming convention
+Assigning one reference to another copies the **address**, not the object:
 
-| For | Style | Example |
+```java
+Human a = new Human();
+Human b = a;       // one object, two references
+b = new Human();   // b now refers to a second object; a is unchanged
+```
+
+### Anonymous object
+
+An object created without storing its address in a variable:
+
+```java
+new Human();                             // created, but cannot be used again
+new Human(18, "Navin").getAge();         // created and used once
+students[0] = new Student();             // stored in an array, so it can be reused
+```
+
+| | Named object | Anonymous object |
 |---|---|---|
-| Class, interface, constructor | Every word starts with a capital | `MyData` |
-| Variable, method | First word small, next words capital (camelCase) | `showMyMarks()` |
-| Constant | All capitals with `_` | `MAX_SIZE` |
+| Code | `Human h = new Human();` | `new Human();` |
+| Can be used again | Yes | No |
+| Use when | You need it several times | You need it once |
+
+Each `new` creates a new object, so `new A().show(); new A().show();` creates two. Once nothing refers to an object, the garbage collector can remove it.
+
+## 46. OOP Concepts
+
+Object-oriented programming has four main ideas:
+
+| Concept | Meaning | Example |
+|---|---|---|
+| **Encapsulation** | Keep data private and control access to it | `private int age` with `getAge()` |
+| **Inheritance** | A class gets the members of another class | `class AdvCalc extends Calc` |
+| **Polymorphism** | One name, many behaviours | Overloading and overriding |
+| **Abstraction** | Show what something does and hide how | You call `println()` without knowing how it works |
+
+Encapsulation is in section 41. Inheritance comes next. Polymorphism and abstraction come later.
+
+## 47. Inheritance
+
+**Inheritance** lets a class reuse the variables and methods of another class. Without it, an advanced calculator would have to copy `add()` and `sub()` from the basic one.
+
+```java
+class Calc {                          // parent
+    public int add(int n1, int n2) { return n1 + n2; }
+    public int sub(int n1, int n2) { return n1 - n2; }
+}
+
+class AdvCalc extends Calc {          // child
+    public int multi(int n1, int n2) { return n1 * n2; }
+    public int div(int n1, int n2)   { return n1 / n2; }
+}
+```
+
+```java
+AdvCalc obj = new AdvCalc();
+System.out.println(obj.add(4, 5));    // 9: from Calc
+System.out.println(obj.multi(5, 3));  // 15: from AdvCalc
+```
+
+### Which one is the parent?
+
+```text
+class  AdvCalc  extends  Calc
+       child             parent
+       (left)            (right)
+```
+
+Read it as "AdvCalc **is a** Calc, with extra features". The class **after** `extends` is the parent.
+
+| Parent | Child |
+|---|---|
+| Also called **super** or **base** class | Also called **sub** or **derived** class |
+| `Calc` | `AdvCalc` |
+| Cannot use the child's methods | Can use the parent's accessible methods |
+
+In C++ this is `class AdvCalc : public Calc`.
+
+### "is a" and "has a"
+
+| | "is a" | "has a" |
+|---|---|---|
+| Relationship | Inheritance | Composition |
+| Code | `extends` | An object as an instance variable |
+| Example | Dog **is an** Animal | Car **has an** Engine |
+
+```java
+class Engine {
+    void start() { System.out.println("Engine started"); }
+}
+
+class Car {
+    private Engine engine = new Engine();  // Car has an Engine
+
+    void drive() { engine.start(); }
+}
+```
+
+Say the sentence to check your design. "Car is an Engine" is wrong, so `Car extends Engine` is wrong too. Spring uses "has a" heavily: a controller has a service, and a service has a repository.
+
+### What the child cannot use
+
+- `private` members of the parent. They exist inside the object, but only the parent's methods can use them directly. Use getters and setters.
+- Constructors are not inherited. The child calls them with `super()`.
+
+### `.java` and `.class` files
+
+Each class gets its own `.class` file. Compiling one `Demo.java` with three classes gives:
+
+```text
+Demo.java ──javac──→ Calc.class, AdvCalc.class, Demo.class
+```
+
+If the classes are in separate files, `javac Demo.java` normally also compiles the classes it needs. A `.java` file can have only one `public` class, and the file must have its name.
+
+## 48. Types of Inheritance
+
+| Type | Structure | With classes in Java |
+|---|---|---|
+| **Single** | `A ← B` | Yes |
+| **Multilevel** | `A ← B ← C` | Yes |
+| **Hierarchical** | `A ← B` and `A ← C` | Yes |
+| **Multiple** | One child with two parents | **No** |
+
+### Multilevel
+
+```java
+class VeryAdvCalc extends AdvCalc {
+    public double power(int n1, int n2) { return Math.pow(n1, n2); }
+}
+```
+
+```text
+Calc              add, sub
+  ↑
+AdvCalc           multi, div          + add, sub
+  ↑
+VeryAdvCalc       power               + multi, div, add, sub
+```
+
+A `VeryAdvCalc` object can use all five methods.
+
+### Why multiple inheritance does not work
+
+```java
+class C extends A, B { }  // error
+```
+
+Suppose `A` and `B` both have `show()`:
+
+```text
+   A: show()     B: show()
+          ↖       ↗
+              C
+       c.show() → which one?
+```
+
+This is the **ambiguity problem**. Java avoids it by allowing only one parent class. C++ allows multiple parents and leaves you to resolve the conflict.
+
+A Java class can have only one parent class, but it can implement several **interfaces**, which you will learn later.
+
+## 49. `this` and `super`
+
+| | `this` | `super` |
+|---|---|---|
+| Refers to | The current object | The parent part of the current object |
+| Variable | `this.num` | `super.num` |
+| Method | `this.show()` | `super.show()` |
+| Constructor | `this()` calls another constructor of the **same** class | `super()` calls a constructor of the **parent** |
+
+### With variables
+
+```java
+class A {
+    int num = 1;
+}
+
+class B extends A {
+    int num = 2;
+
+    void print() {
+        int num = 3;
+        System.out.println(num);        // 3: local
+        System.out.println(this.num);   // 2: this class
+        System.out.println(super.num);  // 1: parent class
+    }
+}
+```
+
+### With constructors
+
+**The parent's constructor runs before the rest of the child's constructor.** If you do not write `this()` or `super()`, Java adds `super();` for you.
+
+```java
+class A {
+    A()      { System.out.println("in A"); }
+    A(int n) { System.out.println("in A int"); }
+}
+
+class B extends A {
+    B() {
+        // Java adds super(); here
+        System.out.println("in B");
+    }
+
+    B(int n) {
+        this();  // calls B()
+        System.out.println("in B int");
+    }
+
+    B(String s) {
+        super(5);  // calls A(int)
+        System.out.println("in B String");
+    }
+}
+```
+
+| Code | Output |
+|---|---|
+| `new B()` | `in A`, `in B` |
+| `new B(5)` | `in A`, `in B`, `in B int` |
+| `new B("x")` | `in A int`, `in B String` |
+
+**Rules:**
+
+- A constructor can call `this()` or `super()`, not both.
+- The call was always required to be the first statement. Java 25 allows some code before it, such as checking a parameter, but that code cannot use the object yet.
+- `this` and `super` cannot be used in a static method.
+
+**Easy to get wrong:** if the parent has only `A(int n)`, then `B() { }` is an error, because the added `super()` finds no matching constructor. Write `super(5)` yourself.
+
+## 50. Every Class Extends `Object`
+
+If a class has no `extends`, Java makes it extend `Object`:
+
+```java
+class A { }                 // what you write
+class A extends Object { }  // what it means
+```
+
+```text
+Object ← A ← B
+```
+
+So every class inherits from `Object`, directly or through its parent. Even `A` calls `super()`, which is the constructor of `Object`.
+
+That is why every object already has methods such as:
+
+| Method | Default behaviour |
+|---|---|
+| `toString()` | Returns the class name and hash code, such as `Calc@1b6d3586` |
+| `equals()` | Checks whether both are the same object, like `==` |
+| `hashCode()` | Returns a number used by collections such as `HashMap` |
+
+`println(obj)` calls `toString()`. `String` overrides `equals()`, which is why it compares text.
+
+**Is this multiple inheritance?** No. `B extends A` does not extend `Object` directly; it reaches it through `A`. That is multilevel.
+
+## 51. Overloading and Overriding with Inheritance
+
+Section 32 explains the basic difference. With inheritance, both can happen in the child:
+
+```java
+class A {
+    void show()   { System.out.println("in A show"); }
+    void config() { System.out.println("in A config"); }
+}
+
+class B extends A {
+    @Override
+    void show() {                // overriding: same name and parameters
+        super.show();            // optional: also run the parent's version
+        System.out.println("in B show");
+    }
+
+    void show(String s) {        // overloading: different parameters
+        System.out.println("B show " + s);
+    }
+}
+```
+
+```java
+B obj = new B();
+obj.show();      // in A show, in B show
+obj.show("hi");  // B show hi
+obj.config();    // in A config: not overridden, so the parent's version runs
+```
+
+**How Java finds an overridden method:** it looks in the object's own class first, then the parent, then the parent's parent, up to `Object`.
+
+### Overriding rules
+
+- The name and parameters must be the same.
+- The return type must be the same, or a subclass of the original.
+- Access cannot become stricter. A `public` method cannot become `private`, `protected` or default.
+- `final`, `private` and `static` methods cannot be overridden.
+- Use `@Override`. A spelling mistake such as `shwo()` then gives an error instead of silently creating a new method.
+
+## 52. Packages
+
+A **package** is a folder that groups related classes. It keeps code organised, avoids name clashes (two classes can both be called `Calc` in different packages) and works with access modifiers.
+
+```text
+project
+├── tools
+│   └── Calc.java     → package tools;
+└── app
+    └── Demo.java     → package app;
+```
+
+```java
+package tools;         // first statement in the file; matches the folder
+
+public class Calc {
+    public int add(int n1, int n2) { return n1 + n2; }
+}
+```
+
+```java
+package app;
+
+import tools.Calc;     // needed because Calc is in another package
+
+public class Demo {
+    public static void main(String[] args) {
+        Calc obj = new Calc();
+        System.out.println(obj.add(4, 5));  // 9
+    }
+}
+```
+
+Compile and run from the `project` folder. Use the full class name to run it:
+
+```powershell
+javac -d out app/Demo.java
+java -cp out app.Demo
+```
+
+`Calc` and `add()` must be `public` to be used from another package.
+
+### Import
+
+| Import | Meaning |
+|---|---|
+| `import java.util.ArrayList;` | One class |
+| `import java.util.*;` | All classes in `java.util`, but **not** in packages inside it |
+| `import java.lang.*;` | Never needed; Java does it for you |
+
+`String`, `System`, `Object` and `Math` are in `java.lang`, so you never import them. `ArrayList` and `Scanner` are in `java.util`, so you do.
+
+`import` does not copy code or make the program slower. It only lets you write `ArrayList` instead of `java.util.ArrayList`. It is not like `#include` in C++.
+
+### Package names
+
+Companies use their web domain in reverse, because domains are unique: `com.google.calculation`. Use small letters. Spring Boot projects follow this too, such as `com.example.demo`.
+
+### Where do `System` and `Object` come from?
+
+**Java provides them.** The lecturer did not write them. They come with the JDK, and the source code is included in the file `lib\src.zip` in your JDK folder.
+
+To read one in VS Code:
+
+- Hold **Ctrl** and click the name, such as `System` or `String`, or put the cursor on it and press **F12**.
+- Or press **Ctrl + T** and type `Object`.
+
+The file is read-only. This is the real `toString()` in `Object.java`:
+
+```java
+public String toString() {
+    return getClass().getName() + "@" + Integer.toHexString(hashCode());
+}
+```
+
+If you open a library without its source, VS Code shows code rebuilt from the `.class` file (**decompiled** code).
+
+You can also read the [official Java documentation](https://docs.oracle.com/en/java/javase/25/docs/api/).
+
+### Packages made by other people
+
+| Source | Examples | How you get it |
+|---|---|---|
+| JDK | `java.util`, `java.lang` | Already installed |
+| Your project | `tools`, `app` | You write it |
+| Third party | Spring, Hibernate, database drivers | Download it |
+
+Third-party libraries come as **JAR** files, which are zipped `.class` files. Search for them on [mvnrepository.com](https://mvnrepository.com/) or [Maven Central](https://central.sonatype.com/). **Maven** is a tool that downloads them for you when you list them in a file called `pom.xml`. It has its own part later in the video.
+
+## 53. Access Modifiers in Detail
+
+The table in section 41 shows who can access what. Here is how it looks in code:
+
+```java
+package tools;
+
+public class Calc {
+    public int a = 1;
+    protected int b = 2;
+    int c = 3;             // default: no keyword
+    private int d = 4;
+}
+```
+
+From a class in **another package**:
+
+| Code | Result |
+|---|---|
+| `new Calc().a` | Works |
+| `new Calc().b` | Error, unless a child class uses its own inherited `b` |
+| `new Calc().c` | Error |
+| `new Calc().d` | Error |
+
+From another class in the **same package**, everything except `d` works.
+
+**Default** access is also called **package-private**. There is no keyword for it. (`default` is a keyword, but it is used in `switch` and interfaces.)
+
+**`protected` in another package:** a child class can use the inherited variable on itself, but not through a parent object:
+
+```java
+package app;
+import tools.Calc;
+
+class Sub extends Calc {
+    int get()  { return b; }             // works
+    int get2() { return new Calc().b; }  // error
+}
+```
+
+### Which one to use
+
+| For | Usually |
+|---|---|
+| Instance variables | `private` |
+| Methods that other classes call | `public` |
+| Helper methods inside the class | `private` |
+| Methods meant for child classes | `protected` |
+
+Avoid leaving out the modifier unless you want package-only access. Local variables cannot have an access modifier.
+
+## 54. Polymorphism and Dynamic Method Dispatch
+
+**Polymorphism** means "many forms": the same name behaves in different ways.
+
+| | Compile-time polymorphism | Runtime polymorphism |
+|---|---|---|
+| Done by | Overloading | Overriding |
+| Decided by | Compiler, from the arguments | JVM, from the actual object |
+| Also called | Static or early binding | Dynamic or late binding |
+| Example | `add(int, int)` and `add(int, int, int)` | `A.show()` and `B.show()` |
+
+### A parent reference can hold a child object
+
+```java
+A obj = new B();  // works if B extends A
+B obj = new A();  // error: A cannot be converted to B
+```
+
+Think of it as "is a". Every laptop is a computer, so `Computer c = new Laptop();` is fine. Not every computer is a laptop, so the reverse is not allowed.
+
+### Dynamic method dispatch
+
+When a parent reference calls an overridden method, the JVM runs the version of the **actual object**, at runtime:
+
+```java
+class A { void show() { System.out.println("in A show"); } }
+class B extends A { @Override void show() { System.out.println("in B show"); } }
+class C extends A { @Override void show() { System.out.println("in C show"); } }
+```
+
+```java
+A obj = new A();
+obj.show();       // in A show
+obj = new B();
+obj.show();       // in B show
+obj = new C();
+obj.show();       // in C show
+```
+
+The same line, `obj.show()`, gives three results.
+
+**The rule to remember:**
+
+```text
+A    obj   =   new B();
+│                  │
+│                  └─ object type: decides WHICH overridden method runs
+└─ reference type: decides WHAT you are allowed to call
+```
+
+So if `B` has an extra method `only()`, `obj.only()` is an error, because `A` does not have it.
+
+This applies only to instance methods. Variables and static methods use the **reference type**: if both classes have `num`, `obj.num` gives `A`'s.
+
+**Why it is useful:** you can write code for the parent and it works with any child, even one written later. Spring uses this idea everywhere.
+
+### What about `virtual` in C++?
+
+Java has no `virtual` keyword, because it does not need one:
+
+| | C++ | Java |
+|---|---|---|
+| Overridable by default | No, you write `virtual` | Yes, every normal instance method |
+| To prevent overriding | Leave out `virtual`, or use `final` | `final` |
+| Marking an override | `override` (optional) | `@Override` (optional) |
+| Pure virtual method | `virtual void f() = 0;` | `abstract void f();` |
+| Code | `A* obj = new B();` | `A obj = new B();` |
+
+In Java, `final`, `private` and `static` methods and constructors are not virtual.
+
+### Upcasting and downcasting
+
+| | Upcasting | Downcasting |
+|---|---|---|
+| Direction | Child → parent | Parent → child |
+| Code | `A obj = new B();` | `B b = (B) obj;` |
+| Automatic | Yes | No, you write the cast |
+| Safe | Always | Only if the object really is a `B` |
+
+```java
+A obj = new B();
+B b = (B) obj;        // works: the object is a B
+b.only();
+
+B bad = (B) new A();  // compiles, but throws ClassCastException at runtime
+```
+
+Check before downcasting:
+
+```java
+if (obj instanceof B b) {  // Java 16+: checks and casts together
+    b.only();
+}
+```
+
+Casting changes only the reference type. The object stays the same.
+
+#### Does casting lose data?
+
+| | Primitive casting | Object casting |
+|---|---|---|
+| Example | `int i = (int) 4.5;` | `B b = (B) obj;` |
+| What changes | The value: a new value is made | Only the reference type |
+| Data loss | **Possible**: 4.5 becomes 4 | **None** |
+| If it is wrong | Wrong value, no error | `ClassCastException` |
+
+After upcasting, you cannot *call* the child's extra methods, but they are only hidden, not lost. Downcasting makes them available again.
+
+## 55. `final` Keyword
+
+`final` means "cannot be changed". It works on three things:
+
+| Used on | Effect |
+|---|---|
+| Variable | Cannot be assigned again |
+| Method | Cannot be **overridden** |
+| Class | Cannot be **inherited** |
+
+```java
+final int num = 8;
+num = 9;                      // error
+
+final class Calc { }
+class AdvCalc extends Calc { }  // error: cannot inherit from final Calc
+
+class A {
+    final void show() { }
+}
+class B extends A {
+    void show() { }           // error: cannot override
+}
+```
+
+- `String` is a `final` class, so nobody can extend it and change how it behaves.
+- A `final` method is still inherited and can be called. It only cannot be overridden. It can be overloaded.
+- A `final` instance variable must be set where it is declared or in the constructor.
+- Constants are usually `static final`: `static final double PI = 3.14159;`
+
+**Easy to get wrong:** for an object or array, `final` protects the **reference**, not the contents:
+
+```java
+final int[] arr = {1};
+arr[0] = 5;          // works
+arr = new int[3];    // error
+```
+
+In C++, `const` is similar for variables, but Java's `final` does not make an object read-only.
+
+## 56. `toString()`, `equals()` and `hashCode()`
+
+Every class inherits these from `Object`. You override them to make them useful.
+
+### `toString()` and `toHexString()`
+
+Without overriding, printing an object shows its class name and hash code:
+
+```java
+System.out.println(obj);  // Laptop@1b6d3586
+```
+
+- `println(obj)` calls `obj.toString()`.
+- `hashCode()` gives an `int`. It is not guaranteed to be the memory address.
+- `Integer.toHexString(n)` converts a number to hexadecimal text: `Integer.toHexString(255)` is `"ff"`.
+
+### `==` and `.equals()`
+
+| | `==` | `.equals()` |
+|---|---|---|
+| Primitives | Compares values | Cannot be used |
+| Objects | Same object? | Same as `==`, unless the class overrides it |
+| `String` | Same object? | Same text? |
+
+Two laptops with the same model and price are different objects, so `equals()` gives `false` until you override it.
+
+### A complete example
+
+```java
+import java.util.Objects;
+
+class Laptop {
+    String model;
+    int price;
+
+    Laptop(String model, int price) {
+        this.model = model;
+        this.price = price;
+    }
+
+    @Override
+    public String toString() {
+        return model + " : " + price;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;                                // same object
+        if (o == null || getClass() != o.getClass()) return false; // wrong type
+        Laptop that = (Laptop) o;                                  // downcast
+        return price == that.price && Objects.equals(model, that.model);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(model, price);
+    }
+}
+```
+
+```java
+Laptop a = new Laptop("Lenovo", 1000);
+Laptop b = new Laptop("Lenovo", 1000);
+System.out.println(a);            // Lenovo : 1000
+System.out.println(a == b);       // false
+System.out.println(a.equals(b));  // true
+```
+
+**If you override `equals()`, override `hashCode()` too.** Equal objects must have equal hash codes, or `HashSet` and `HashMap` will not find them.
+
+**Easy to get wrong:** the parameter must be `Object`. The course's repo writes `equals(Laptop that)`. That **overloads** `equals()` instead of overriding it. It works when you call it directly with a `Laptop`, but collections do not use it. `@Override` catches this mistake.
+
+You do not have to type these. In VS Code, use **Source Action... → Generate hashCode() and equals()** and **Generate toString()**.
+
+## 57. Wrapper Classes
+
+A **wrapper class** is the object version of a primitive type. Every primitive has one:
+
+| Primitive | Wrapper | | Primitive | Wrapper |
+|---|---|---|---|---|
+| `byte` | `Byte` | | `float` | `Float` |
+| `short` | `Short` | | `double` | `Double` |
+| `int` | **`Integer`** | | `char` | **`Character`** |
+| `long` | `Long` | | `boolean` | `Boolean` |
+
+Only `Integer` and `Character` have a different name. The others just start with a capital.
+
+### Why we need them
+
+- Collections hold only objects: `ArrayList<Integer>` works, `ArrayList<int>` does not.
+- A wrapper can be `null`, which means "no value". An `int` cannot. This is useful for empty database columns.
+- They have useful methods, such as `Integer.parseInt()`.
+
+Primitives are faster and use less memory, so use them unless you need an object.
+
+### Boxing and unboxing
+
+```text
+        boxing →
+ int  7          Integer [ 7 ]
+        ← unboxing
+```
+
+| | Direction | Manual | Automatic |
+|---|---|---|---|
+| **Boxing** | Primitive → object | `Integer n = Integer.valueOf(7);` | `Integer n = 7;` (**autoboxing**) |
+| **Unboxing** | Object → primitive | `int x = n.intValue();` | `int x = n;` (**auto-unboxing**) |
+
+```java
+int num = 7;
+Integer num1 = num;          // autoboxing
+int num2 = num1.intValue();  // unboxing
+int num3 = num1;             // auto-unboxing
+```
+
+In the automatic form, the compiler adds `valueOf()` and `intValue()` for you. Normally you use the automatic form.
+
+`new Integer(7)` is the old way. It is **deprecated** (should no longer be used), so use `Integer.valueOf(7)` or autoboxing.
+
+### Converting text to numbers
+
+Data from a user, file or web request often arrives as text:
+
+```java
+String str = "12";
+int n = Integer.parseInt(str);
+System.out.println(n + 2);              // 14
+double d = Double.parseDouble("6.5");   // 6.5
+String s = String.valueOf(12);          // "12": number to text
+```
+
+| Method | Returns |
+|---|---|
+| `Integer.parseInt("12")` | `int` |
+| `Integer.valueOf("12")` | `Integer` |
+
+`Integer.parseInt("12a")` throws a `NumberFormatException`.
+
+Also useful: `Integer.MAX_VALUE`, `Integer.MIN_VALUE` and `Integer.toBinaryString(5)`, which gives `"101"`.
+
+### Easy to get wrong
+
+**Comparing with `==`:**
+
+```java
+Integer a = 127, b = 127;
+Integer c = 128, d = 128;
+System.out.println(a == b);       // true
+System.out.println(c == d);       // false
+System.out.println(c.equals(d));  // true
+```
+
+Java reuses `Integer` objects from -128 to 127 (the **Integer cache**). Other values are normally separate objects, and `==` compares objects. Always use `.equals()` for wrappers.
+
+**Unboxing `null`:**
+
+```java
+Integer n = null;
+int x = n;  // NullPointerException
+```
+
+**Different types:** `Long n = 5;` is an error, because `5` is an `int`. Write `5L`.
+
+Wrapper objects are immutable, like `String`.
+
+## 58. `abstract` Keyword
+
+`abstract` means "not complete". It can be used on methods and classes.
+
+- An **abstract method** has no body. It says *what* must be done, not *how*.
+- An **abstract class** cannot be used to create objects. It is meant to be extended.
+
+```java
+abstract class Car {
+    public abstract void drive();       // no body, ends with ;
+    public abstract void fly();
+
+    public void playMusic() {           // normal method
+        System.out.println("play music");
+    }
+}
+
+abstract class WagonR extends Car {     // fly() is still missing, so it stays abstract
+    @Override
+    public void drive() { System.out.println("Driving..."); }
+}
+
+class UpdatedWagonR extends WagonR {    // concrete class: everything is complete
+    @Override
+    public void fly() { System.out.println("Flying..."); }
+}
+```
+
+```java
+Car obj = new Car();            // error: Car is abstract; cannot be instantiated
+Car obj2 = new WagonR();        // error: WagonR is abstract too
+Car obj3 = new UpdatedWagonR(); // works
+obj3.drive();                   // Driving...
+obj3.playMusic();               // play music
+```
+
+### Why use it
+
+Every car must drive, but each car drives differently. The parent cannot write a sensible `drive()`, and an empty one is risky because a child could forget to override it. With `abstract`, the **compiler forces** the child to write it.
+
+You can also write code that works for every car, using dynamic method dispatch:
+
+```java
+static void start(Car c) {
+    c.drive();  // runs the version of the actual car
+}
+```
+
+### Rules
+
+| Rule | Reason |
+|---|---|
+| An abstract method must be in an abstract class (or an interface) | A normal class must be complete |
+| You cannot create an object of an abstract class | Some methods may have no body |
+| The child must implement **all** abstract methods, or be `abstract` itself | Otherwise the child is incomplete |
+| An abstract class can have normal methods, variables and constructors | Children reuse them |
+| An abstract class can have **zero** abstract methods | Useful when you only want to prevent creating objects |
+| An abstract method cannot be `final`, `private` or `static` | It must be overridden, and these prevent that |
+| A class cannot be `abstract` and `final` | One needs a child, the other forbids it |
+
+A class that is not abstract is called a **concrete class**.
+
+**Easy to get wrong:**
+
+- You cannot create an *object* of `Car`, but you can have a *reference*: `Car obj = new UpdatedWagonR();`.
+- An abstract class can have a constructor. It runs through `super()` when a child object is created.
+- `void drive() { }` is not abstract. It has a body, even though the body is empty.
+
+### Compared with C++
+
+| C++ | Java |
+|---|---|
+| `virtual void drive() = 0;` | `abstract void drive();` |
+| A class is abstract if it has a pure virtual function | You must write `abstract` on the class |
+
+This is **abstraction**, the fourth OOP concept from section 46. Interfaces, which come later, are the other main way to do it.
 
 ## Quick Revision
 
@@ -1757,9 +2723,33 @@ new Human(18, "Navin").getAge();
 | Immutable | Cannot change after it is created, such as `String` |
 | `StringBuilder` / `StringBuffer` | Mutable; not thread-safe / thread-safe |
 | `static` | Belongs to the class; shared by all objects |
+| Static method | No object needed; cannot directly use instance variables |
+| Static block | Runs once, when the class is initialized |
+| Class loader | Loads `.class` files into the JVM |
+| `Class.forName()` | Loads and initializes a class without creating an object |
 | Encapsulation | Private data, accessed through methods |
 | `this` | The current object |
 | Constructor | Sets up an object; class name and no return type |
+| Anonymous object | Object without a reference variable; used once |
+| Inheritance | `class Child extends Parent`; an "is a" relationship |
+| Composition | An object as an instance variable; a "has a" relationship |
+| Multiple inheritance | Not allowed with classes, because of ambiguity |
+| `super` | The parent part of the object; `super()` calls the parent's constructor |
+| `Object` | Parent of every class |
+| Package | Folder of related classes; `import` lets you use the short name |
+| `java.lang` | Imported automatically: `String`, `System`, `Object` |
+| Default access | No keyword; visible only in the same package |
+| Polymorphism | Overloading (compile time) and overriding (runtime) |
+| Dynamic method dispatch | The actual object decides which overridden method runs |
+| Upcasting / downcasting | Child to parent (automatic) / parent to child (cast needed) |
+| `final` | Variable: no reassigning; method: no overriding; class: no inheritance |
+| `==` / `.equals()` | Same object / same content, if the class overrides it |
+| Wrapper class | Object version of a primitive: `int` → `Integer` |
+| Autoboxing / auto-unboxing | Automatic `int` → `Integer` / `Integer` → `int` |
+| `Integer.parseInt()` | Converts text to an `int` |
+| Abstract method | No body; a child must implement it |
+| Abstract class | Cannot create objects of it; may have normal methods too |
+| Concrete class | A class that is not abstract |
 
 ## Check Yourself
 
@@ -1797,6 +2787,29 @@ new Human(18, "Navin").getAge();
 32. Why do we make variables `private` and write getters and setters?
 33. Why does `age = age;` in a setter not work?
 34. When does Java add a default constructor?
+35. Why can a static method not use an instance variable directly? How do you solve it?
+36. You create 3 `Mobile` objects. How many times do the static block and the constructor run?
+37. What does `Class.forName("Mobile")` do, and does the constructor run?
+38. In `class Dog extends Animal`, which is the parent?
+39. Is "Car and Engine" an "is a" or a "has a" relationship?
+40. Why does Java not allow `class C extends A, B`?
+41. What is the difference between `this()` and `super()`?
+42. `B extends A`. Which constructor's message prints first for `new B()`?
+43. Your class has no `extends`. Why does it still have `toString()`?
+44. By its name, what is `Human()`, and what is `DATA`?
+45. Why do you import `ArrayList` but not `String`?
+46. Does `import java.util.*;` also import packages inside `java.util`?
+47. `B extends A`. Which line is an error: `A x = new B();` or `B y = new A();`?
+48. After `A obj = new B();`, what decides which `show()` runs, and what decides which methods you can call?
+49. Why does Java not have a `virtual` keyword?
+50. What does `final` do on a variable, a method and a class?
+51. Why should `equals()` take an `Object` and not a `Laptop`?
+52. Does downcasting an object lose data, as `(int) 4.5` does?
+53. What is the difference between boxing and autoboxing?
+54. Why can you not write `ArrayList<int>`?
+55. `Integer c = 128, d = 128;`. Why is `c == d` false?
+56. Can an abstract class have no abstract methods? Can it have a constructor?
+57. What happens if a child does not implement all the abstract methods?
 
 <details>
 <summary>Answers</summary>
@@ -1835,5 +2848,28 @@ new Human(18, "Navin").getAge();
 32. To control how the data is read and changed, such as rejecting a negative age.
 33. Both names refer to the parameter. Use `this.age = age;`.
 34. Only when the class has no constructor at all.
+35. It is called without an object, so Java does not know whose variable to use. Pass an object to the method.
+36. The static block runs once and the constructor runs 3 times.
+37. It loads and initializes the class, so the static block runs if it has not run already. The constructor does not run.
+38. `Animal`, the class after `extends`.
+39. "Has a": a car has an engine. Use an instance variable, not `extends`.
+40. If both parents had the same method, Java could not know which one to use.
+41. `this()` calls another constructor of the same class. `super()` calls a constructor of the parent.
+42. `A`'s, because the parent's constructor runs first.
+43. Java makes it extend `Object`, which has `toString()`.
+44. `Human()` is a constructor and `DATA` is a constant.
+45. `String` is in `java.lang`, which is imported automatically. `ArrayList` is in `java.util`.
+46. No, only the classes directly in `java.util`.
+47. `B y = new A();`, because not every `A` is a `B`.
+48. The actual object (`B`) decides which `show()` runs. The reference type (`A`) decides what you can call.
+49. Normal instance methods can already be overridden. Use `final` to prevent it.
+50. The variable cannot be reassigned, the method cannot be overridden and the class cannot be inherited.
+51. With `Laptop` it is overloading, so the inherited `equals(Object)` is still there and collections use that one.
+52. No. Only the reference type changes, and the object stays the same. A wrong downcast throws `ClassCastException`.
+53. Both turn a primitive into an object. In boxing you call `Integer.valueOf(7)`. In autoboxing the compiler does it for you.
+54. Collections hold only objects, and `int` is a primitive. Use `ArrayList<Integer>`.
+55. `==` compares objects, and only -128 to 127 are sure to be reused. Use `.equals()`.
+56. Yes to both. The constructor runs when a child object is created.
+57. It is a compile error, unless the child is also `abstract`.
 
 </details>
