@@ -2683,6 +2683,742 @@ A class that is not abstract is called a **concrete class**.
 
 This is **abstraction**, the fourth OOP concept from section 46. Interfaces, which come later, are the other main way to do it.
 
+## 59. Inner Classes
+
+An **inner class** is a class inside another class. Use it when a class is useful only to its outer class.
+
+```java
+class A {
+    private int age = 20;
+
+    class B {                    // inner class
+        void config() {
+            System.out.println("in config " + age);  // can use A's private members
+        }
+    }
+
+    static class C {             // static nested class
+        void config() {
+            System.out.println("in static config");
+        }
+    }
+}
+```
+
+### Creating the objects
+
+```java
+A obj = new A();
+A.B obj1 = obj.new B();  // needs an object of A
+obj1.config();           // in config 20
+
+A.C obj2 = new A.C();    // static: no object of A needed
+obj2.config();
+```
+
+| | Inner class | Static nested class |
+|---|---|---|
+| Belongs to | An object of the outer class | The outer class itself |
+| Create with | `obj.new B()` | `new A.C()` |
+| Can directly use the outer instance variables | Yes | No |
+
+This is the same rule as for `static` methods in section 40. Only a nested class can be `static`, not a top-level class.
+
+The compiler creates `A.class`, `A$B.class` and `A$C.class`.
+
+## 60. Anonymous Inner Class
+
+A class **without a name**, written and created at the same place. Use it when you need a changed version of a class only once.
+
+```java
+class A {
+    void show() { System.out.println("in A show"); }
+}
+```
+
+```java
+A obj = new A() {            // a nameless child of A
+    @Override
+    void show() {
+        System.out.println("in new show");
+    }
+};                           // note the ;
+obj.show();                  // in new show
+```
+
+Without it, you would write `class B extends A { ... }` and use it once. The compiler names the class itself, such as `Demo$1.class`.
+
+### With an abstract class or interface
+
+```java
+abstract class Shape {
+    abstract void draw();
+}
+
+Shape s = new Shape() {
+    @Override
+    void draw() { System.out.println("drawing"); }
+};
+```
+
+This does **not** create an object of the abstract class. It creates an object of a nameless child class. You must implement **all** abstract methods. The course's repo has an example (13.4) that leaves one out, so it does not compile.
+
+**Anonymous object and anonymous class are different:** `new A();` is an object without a variable name. `new A() { ... };` is a class without a name.
+
+## 61. Interfaces
+
+An **interface** is a design: it says *what* a class must do, not *how*.
+
+```java
+interface Computer {
+    void code();       // public abstract, automatically
+}
+
+class Laptop implements Computer {
+    @Override
+    public void code() { System.out.println("code, compile, run"); }
+}
+
+class Desktop implements Computer {
+    @Override
+    public void code() { System.out.println("code, compile, run: faster"); }
+}
+```
+
+### Why we need interfaces
+
+A developer needs a computer. If the method accepts only a `Laptop`, a desktop does not work:
+
+```java
+class Developer {
+    void devApp(Laptop lap) { lap.code(); }   // works only with Laptop
+}
+```
+
+With the interface, it works with any computer, even one written later:
+
+```java
+class Developer {
+    void devApp(Computer c) { c.code(); }
+}
+
+Developer navin = new Developer();
+navin.devApp(new Laptop());
+navin.devApp(new Desktop());
+```
+
+This is **loose coupling**: `Developer` depends on the design, not on one specific class. Spring is built on this idea. Your code asks for an interface, and Spring supplies the object.
+
+Interfaces also let a class have several parent types, which `extends` does not allow.
+
+### What is automatic in an interface
+
+| You write | Java treats it as |
+|---|---|
+| `void show();` | `public abstract void show();` |
+| `int AGE = 44;` | `public static final int AGE = 44;` |
+
+- The implementing method must be `public`. Leaving it out is an error, because it makes the access stricter.
+- A variable needs a value immediately and cannot be changed: `A.AGE = 50;` is an error.
+- Use a variable with the interface name: `A.AGE`.
+- An interface has no constructor, and `new Computer()` is an error.
+- A reference works: `Computer c = new Laptop();`
+
+### Why variables are `static` and `final` (memory)
+
+You cannot create an object of an interface, so it has no instance of its own in the heap to hold instance variables. Its variables are therefore `static`: one copy belongs to the interface itself.
+
+```text
+STACK                  HEAP
+c (address) ─────────→ Laptop object   (an object of the class, never of the interface)
+
+Computer.AGE ────────→ one copy, belongs to the interface
+```
+
+They are `final` because every implementing class shares that copy, so no class should be able to change it.
+
+### `extends` or `implements`
+
+| From → to | Keyword |
+|---|---|
+| class → class | `extends` (only one) |
+| class → interface | `implements` (one or more) |
+| interface → interface | `extends` (one or more) |
+
+```java
+interface A { void show(); }
+interface X { void run(); }
+interface Y extends X { }
+
+class B implements A, Y {   // must write show() and run()
+    public void show() { System.out.println("in show"); }
+    public void run()  { System.out.println("running..."); }
+}
+```
+
+With both, `extends` comes first: `class C extends P implements A, Y`.
+
+**Why multiple interfaces work:** if two interfaces have the same abstract method, there is no body to choose between. The class writes one version for both, so there is no ambiguity.
+
+The **reference type** decides what you can call: with `A obj = new B();`, `obj.run()` is an error.
+
+### `default` and `static` methods (Java 8+)
+
+An interface can also have methods with a body:
+
+```java
+interface A {
+    void show();
+    default void hello() { System.out.println("hello"); }  // inherited; can be overridden
+    static void help()   { System.out.println("help"); }   // called as A.help()
+}
+```
+
+`default` methods let you add a method to an old interface without breaking the classes that use it. If two interfaces have the same `default` method, the class must override it.
+
+### Interface vs abstract class
+
+| | Abstract class | Interface |
+|---|---|---|
+| Keyword | `extends` | `implements` |
+| How many | One | Many |
+| Instance variables | Yes | No |
+| Constructor | Yes | No |
+| Methods with a body | Yes | Only `default`, `static` and `private` |
+| Use when | Related classes share code and data | Classes must follow the same design |
+
+In C++, the closest thing is a class with only pure virtual functions.
+
+### Types of interface
+
+| Type | Abstract methods | Example |
+|---|---|---|
+| Normal | Two or more | `List` |
+| **Functional** | Exactly one | `Runnable` |
+| **Marker** | None | `Serializable` |
+
+A marker interface only labels a class. `Serializable` says that its objects may be converted to bytes.
+
+## 62. Functional Interfaces and Lambda Expressions
+
+A **functional interface** has exactly **one abstract method**. It is also called a **SAM** (Single Abstract Method) interface. It can still have `default` and `static` methods.
+
+```java
+@FunctionalInterface      // optional: gives an error if there is not exactly one
+interface A {
+    void show(int i);
+}
+```
+
+### From class to lambda
+
+A **lambda expression** is a short way to implement a functional interface.
+
+```java
+// 1. Anonymous inner class
+A obj = new A() {
+    @Override
+    public void show(int i) {
+        System.out.println("in show " + i);
+    }
+};
+
+// 2. Lambda: the same thing
+A obj = i -> System.out.println("in show " + i);
+
+obj.show(5);  // in show 5
+```
+
+```text
+  i         ->        System.out.println("in show " + i)
+parameters  arrow     body of the method
+```
+
+Java knows you mean `show()`, because it is the only abstract method. That is why a lambda works only with a functional interface.
+
+### Forms
+
+| Case | Example |
+|---|---|
+| No parameters | `() -> System.out.println("Hi")` |
+| One parameter | `i -> System.out.println(i)` |
+| Two parameters | `(i, j) -> i + j` |
+| Several statements | `(i, j) -> { int r = i * j; return r; }` |
+
+With a return value:
+
+```java
+interface Add {
+    int add(int i, int j);
+}
+
+Add obj = (i, j) -> i + j;          // no return keyword without { }
+System.out.println(obj.add(5, 4));  // 9
+```
+
+With `{ }`, you must write `return` yourself if the method returns a value.
+
+**Limit:** a lambda can use a local variable from outside only if the variable never changes after it is set (**effectively final**).
+
+Lambdas are similar to C++ lambdas such as `[](int i, int j) { return i + j; }`. You will use them often with collections, streams and Spring Security.
+
+## 63. Enums
+
+An **enum** is a type with a fixed list of **named constants**. Use it when only a few values are allowed, such as days, order status or user roles.
+
+```java
+enum Status {
+    RUNNING, FAILED, PENDING, SUCCESS
+}
+```
+
+```java
+Status s = Status.PENDING;
+Status t = Status.NO_IDEA;  // error: not in the list
+```
+
+Compared with a `String` such as `"pending"`, the compiler catches spelling mistakes. Constants are normally written in capitals; the course's repo uses `Running`.
+
+### Methods
+
+Type `s.` in VS Code to see all of them. For `s = Status.PENDING`:
+
+| Method | Result | Meaning |
+|---|---|---|
+| `s.ordinal()` | `2` | Position, starting from 0 |
+| `s.name()` | `"PENDING"` | Name as text |
+| `Status.values()` | `Status[]` | Array of all constants |
+| `Status.valueOf("FAILED")` | `Status.FAILED` | Text → constant; must match exactly |
+
+```java
+for (Status st : Status.values()) {
+    System.out.println(st + " : " + st.ordinal());
+}
+```
+
+```text
+RUNNING : 0
+FAILED : 1
+PENDING : 2
+SUCCESS : 3
+```
+
+It is `values()` with an **s**. `valueOf("failed")` throws `IllegalArgumentException`, because the capitals do not match.
+
+### Comparing: `if`-`else` and `switch`
+
+```java
+if (s == Status.RUNNING)
+    System.out.println("All good");
+else if (s == Status.PENDING)
+    System.out.println("Please wait");
+else
+    System.out.println("Done");
+```
+
+`==` is correct for enums, because only one object exists for each constant.
+
+`switch` is cleaner. Inside it, you write `PENDING`, not `Status.PENDING`:
+
+```java
+String msg = switch (s) {
+    case RUNNING -> "All good";
+    case FAILED  -> "Try again";
+    case PENDING -> "Please wait";
+    case SUCCESS -> "Done";
+};
+```
+
+This form needs no `default` when every constant is covered. If you add a constant later, the compiler reports the missing case.
+
+### Enum with values, constructor, getter and setter
+
+An enum is a special class, so it can have variables, constructors and methods. Each constant is an object of the enum:
+
+```java
+enum Laptop {
+    MACBOOK(2000), XPS(2200), SURFACE, THINKPAD(1800);  // ; is needed here
+
+    private int price;
+
+    private Laptop() {             // used by SURFACE
+        price = 500;
+    }
+
+    private Laptop(int price) {    // used by the others
+        this.price = price;
+    }
+
+    public int getPrice() { return price; }
+
+    public void setPrice(int price) { this.price = price; }
+}
+```
+
+```java
+System.out.println(Laptop.XPS.getPrice());      // 2200
+Laptop.XPS.setPrice(2000);
+System.out.println(Laptop.XPS.getPrice());      // 2000
+System.out.println(Laptop.SURFACE.getPrice());  // 500
+```
+
+`MACBOOK(2000)` calls the constructor with 2000. Constructors run once for each constant, when the enum is first used.
+
+**Why the constructor is private:** the list of constants is fixed, so nobody outside may create more. `new Laptop(900)` is an error. An enum constructor is private even if you do not write it, and `public` is an error.
+
+**Should you use a setter?** It works, but the constant is shared by the whole program, so a change affects everyone. In real projects, make the variable `private final` and write only a getter.
+
+### More about enums
+
+- Every enum extends `java.lang.Enum`, so it cannot extend another class. It **can** implement interfaces.
+- You cannot extend an enum.
+- Do not store `ordinal()` in a database. Adding a constant in the middle changes the numbers. Store the name; in Hibernate this is `EnumType.STRING`.
+- In C++, the closest is `enum class`, but it cannot have constructors or methods.
+
+## 64. Annotations
+
+An **annotation** gives extra information about code. This information is called **metadata** (data about data). It starts with `@`.
+
+An annotation does not run by itself. The compiler, the JVM or a framework reads it and acts on it.
+
+```java
+class A {
+    void showTheData() { System.out.println("in A"); }
+}
+
+class B extends A {
+    @Override
+    void showTheDta() { }  // error: does not override anything
+}
+```
+
+Without `@Override`, the spelling mistake compiles, and `obj.showTheData()` silently runs the parent's version. With it, the compiler finds the mistake.
+
+| Annotation | Tells |
+|---|---|
+| `@Override` | The compiler to check that this really overrides a method |
+| `@Deprecated` | Other developers not to use this any more; the compiler warns them |
+| `@FunctionalInterface` | The compiler to check for exactly one abstract method |
+| `@SuppressWarnings("unchecked")` | The compiler to hide a certain warning |
+
+Annotations can be used on classes, methods, variables and parameters. Some are read by the compiler, and others at runtime. **Spring Boot is built on runtime annotations**, such as `@RestController`, `@Autowired` and `@GetMapping("/home")`.
+
+## 65. Marker Interface: Serialization
+
+Section 61 lists the three types of interface: normal, functional (SAM) and marker. `Serializable` is the best-known **marker** interface. It has no methods. It only tells Java "objects of this class may be serialized".
+
+| | Meaning |
+|---|---|
+| **Serialization** | Object → bytes, to save in a file or send over a network |
+| **Deserialization** | Bytes → object |
+
+```text
+Student object ──serialize──→ bytes (file or network) ──deserialize──→ Student object
+   (heap)                                                                  (new object)
+```
+
+Objects live in the heap and are lost when the program ends. Serialization is one way to keep them.
+
+```java
+import java.io.*;
+
+class Student implements Serializable {
+    private static final long serialVersionUID = 1L;  // version of the class
+    String name;
+    int marks;
+    transient String password;                        // not saved
+
+    Student(String name, int marks, String password) {
+        this.name = name;
+        this.marks = marks;
+        this.password = password;
+    }
+}
+```
+
+```java
+// save
+try (ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream("s.ser"))) {
+    out.writeObject(new Student("Navin", 88, "secret"));
+}
+
+// read
+try (ObjectInputStream in = new ObjectInputStream(new FileInputStream("s.ser"))) {
+    Student s = (Student) in.readObject();
+    System.out.println(s.name + " " + s.marks + " " + s.password);  // Navin 88 null
+}
+```
+
+`main` needs `throws Exception` here, which is explained in section 68.
+
+- Without `implements Serializable`, you get a `NotSerializableException`.
+- `transient` and `static` variables are not saved.
+- Never deserialize Java data from a source you do not trust. It can be used to attack the program.
+
+In Spring Boot you will mostly convert objects to **JSON** instead. The idea is the same, but the result is text that any language can read.
+
+### Lambda reminder
+
+A lambda works only with a functional interface (section 62). With a single expression, you leave out both `{ }` and `return`:
+
+```java
+Add obj = (i, j) -> i + j;               // one expression: no return
+Add obj2 = (i, j) -> { return i + j; };  // with { }: return is needed
+```
+
+You never write the return *type*. Java takes it from the interface.
+
+## 66. Errors and Exceptions
+
+### Three kinds of errors
+
+| | When | Example | Who finds it |
+|---|---|---|---|
+| **Compile-time error** | While compiling | `System.out.Println()`, missing `;` | Compiler |
+| **Runtime error** | While running | Dividing by zero, file not found | JVM; the program stops if you do not handle it |
+| **Logical error** (bug) | While running | `2 + 2` gives 5 because of wrong logic | You, by testing; there is no message |
+
+An **exception** is a problem at runtime that interrupts the normal flow. **Exception handling** deals with it so that the program can continue or stop cleanly.
+
+### Normal and critical statements
+
+- A **normal** statement is not expected to fail: `int i = 0;`
+- A **critical** statement may fail: `int j = 18 / i;`, opening a file, connecting to a database.
+
+Put critical statements in a `try` block.
+
+```java
+int i = 0;
+int j = 18 / i;             // ArithmeticException: the program stops here
+System.out.println("Bye");  // never runs
+```
+
+### `try` and `catch`
+
+```java
+int i = 0;
+int j = 0;
+
+try {
+    j = 18 / i;                     // critical statement
+    System.out.println("Result");   // skipped if the line above fails
+} catch (Exception e) {
+    System.out.println("Something went wrong: " + e);
+}
+
+System.out.println("Bye");          // runs
+```
+
+1. If nothing fails, `catch` is skipped.
+2. If a line fails, Java creates an exception object and **skips the rest of `try`**.
+3. The matching `catch` runs. `e` refers to the exception object.
+4. The program continues after the `catch`. It does not go back into `try`.
+
+| Code | Gives |
+|---|---|
+| `e.getMessage()` | `/ by zero` |
+| `System.out.println(e)` | `java.lang.ArithmeticException: / by zero` |
+| `e.printStackTrace()` | The message and the lines where it happened |
+
+### Several `catch` blocks
+
+```java
+try {
+    int j = 18 / i;
+    System.out.println(nums[5]);
+    System.out.println(str.length());
+} catch (ArithmeticException e) {
+    System.out.println("Cannot divide by zero");
+} catch (ArrayIndexOutOfBoundsException e) {
+    System.out.println("Stay in your limit");
+} catch (Exception e) {               // everything else
+    System.out.println("Something went wrong: " + e);
+}
+```
+
+- Only **one** `catch` runs: the first that matches.
+- Put the **child first and the parent last**. `Exception` first is an error, because the later blocks could never run.
+- To treat two types the same way: `catch (ArithmeticException | NullPointerException e)`.
+
+### `finally`
+
+`finally` runs whether there is an exception or not, even if `try` has a `return`. Use it to close files and connections:
+
+```java
+try {
+    // open and use a file
+} catch (Exception e) {
+    // handle
+} finally {
+    // close the file
+}
+```
+
+A `try` needs at least one `catch` or a `finally`.
+
+## 67. Exception Hierarchy
+
+```text
+Object
+└── Throwable
+    ├── Error                              do not handle
+    │   ├── VirtualMachineError
+    │   │   ├── OutOfMemoryError
+    │   │   └── StackOverflowError
+    │   ├── IOError
+    │   └── ThreadDeath
+    │
+    └── Exception
+        ├── RuntimeException               UNCHECKED
+        │   ├── ArithmeticException
+        │   ├── NullPointerException
+        │   ├── ClassCastException
+        │   ├── IndexOutOfBoundsException
+        │   │   └── ArrayIndexOutOfBoundsException
+        │   └── IllegalArgumentException
+        │       └── NumberFormatException
+        │
+        ├── IOException                    CHECKED
+        ├── SQLException                   CHECKED
+        └── ClassNotFoundException         CHECKED
+```
+
+Every exception is a class, so it is an object at runtime. That is why `catch (Exception e)` catches all of its child types: a parent reference can hold a child object.
+
+**Error vs exception:**
+
+| | `Error` | `Exception` |
+|---|---|---|
+| Cause | Serious problem in the JVM or system | Problem in the program or its input |
+| Example | Out of memory | Wrong input, missing file |
+| Handle it? | Normally no; the program cannot recover | Yes |
+
+**Checked vs unchecked:**
+
+| | Checked | Unchecked |
+|---|---|---|
+| Parent | `Exception`, but not `RuntimeException` | `RuntimeException` (and `Error`) |
+| Compiler | **Forces** you to handle or declare it | Does not force you |
+| Cause | Usually outside your control: file, database, network | Usually a mistake in the code |
+| Examples | `IOException`, `SQLException` | `ArithmeticException`, `NullPointerException` |
+
+**Easy to get wrong:** both kinds happen at **runtime**. "Checked" means only that the *compiler checks* whether you handled it.
+
+### Which package are they in?
+
+| Package | Examples | Import needed |
+|---|---|---|
+| `java.lang` | `Exception`, `ArithmeticException`, `NullPointerException`, `ClassNotFoundException` | No, imported automatically |
+| `java.io` | `IOException`, `FileNotFoundException` | Yes |
+| `java.sql` | `SQLException` | Yes |
+
+To see the source of `Exception`, hold **Ctrl** and click it in VS Code.
+
+## 68. `throw` and `throws`
+
+### `throw`: create an exception yourself
+
+Sometimes Java sees no problem, but your program does:
+
+```java
+try {
+    int j = 18 / 20;  // 0, no exception
+    if (j == 0)
+        throw new ArithmeticException("I don't want to print zero");
+} catch (ArithmeticException e) {
+    System.out.println(e.getMessage());  // I don't want to print zero
+}
+```
+
+`throw` takes an exception **object**, so you write `new`.
+
+### `throws`: pass the responsibility to the caller
+
+```java
+class A {
+    void show() throws ClassNotFoundException {  // "I do not handle it"
+        Class.forName("Calc");
+    }
+}
+```
+
+```java
+A obj = new A();
+try {
+    obj.show();                                  // the caller must handle it
+} catch (ClassNotFoundException e) {
+    e.printStackTrace();
+}
+```
+
+This is called **ducking** the exception. It helps when several methods have the same problem: each declares `throws`, and one caller handles them all.
+
+```text
+main()  ← handles it here
+  ↑ passed up
+show()  ← throws
+  ↑ passed up
+Class.forName()  ← the problem starts here
+```
+
+If `main` also says `throws`, nobody handles it and the program stops with an error message. Avoid this in real programs.
+
+| | `throw` | `throws` |
+|---|---|---|
+| Does | Throws an exception now | Warns that a method may throw one |
+| Where | Inside a method | In the method's declaration |
+| Followed by | One object: `throw new X("...")` | Class names: `throws X, Y` |
+
+An overriding method cannot declare new or broader checked exceptions than its parent's method.
+
+## 69. Custom Exceptions
+
+Create your own exception when the built-in ones do not describe your problem. Extend an exception class and pass the message to the parent's constructor:
+
+```java
+class LowBalanceException extends Exception {
+    public LowBalanceException(String message) {
+        super(message);   // lets getMessage() return it
+    }
+}
+```
+
+```java
+class Account {
+    private int balance = 100;
+
+    void withdraw(int amount) throws LowBalanceException {
+        if (amount > balance)
+            throw new LowBalanceException("Balance is only " + balance);
+        balance -= amount;
+    }
+}
+```
+
+```java
+try {
+    new Account().withdraw(500);
+} catch (LowBalanceException e) {
+    System.out.println(e.getMessage());  // Balance is only 100
+}
+```
+
+| Extend | You get | Use when |
+|---|---|---|
+| `Exception` | Checked | The caller must be forced to handle it |
+| `RuntimeException` | Unchecked | No `throws` is wanted everywhere |
+
+Spring Boot projects mostly use `RuntimeException`, for example `class UserNotFoundException extends RuntimeException`, and handle them all in one place.
+
+By convention, the name ends with `Exception`.
+
+### Good habits
+
+- Do not leave a `catch` block empty. The problem then disappears without any message.
+- Catch specific types before using `Exception`.
+- Do not use exceptions for normal logic. `if (i != 0)` is better than catching a division by zero.
+- Be careful inside `catch`: an exception thrown there is **not** caught by the other `catch` blocks of the same `try`. In the course's repo (18.6), the `catch` block repeats `j = 18 / i`, so with `i = 0` the program still stops.
+
 ## Quick Revision
 
 | Term | One line |
@@ -2750,6 +3486,24 @@ This is **abstraction**, the fourth OOP concept from section 46. Interfaces, whi
 | Abstract method | No body; a child must implement it |
 | Abstract class | Cannot create objects of it; may have normal methods too |
 | Concrete class | A class that is not abstract |
+| Inner class | Class inside a class; create with `obj.new B()` |
+| Anonymous inner class | Class without a name, written and created at once |
+| Interface | A design; methods are `public abstract`, variables are `public static final` |
+| `implements` | Class → interface; several are allowed |
+| Functional interface | Exactly one abstract method |
+| Lambda | Short way to implement a functional interface: `(i, j) -> i + j` |
+| Marker interface | No methods; only labels a class |
+| Enum | Type with a fixed list of named constants |
+| `values()` / `ordinal()` | Array of all constants / position from 0 |
+| Annotation | Metadata about code, such as `@Override` |
+| Serialization / deserialization | Object → bytes / bytes → object |
+| `transient` | This variable is not serialized |
+| Exception | Problem at runtime that interrupts the normal flow |
+| `try` / `catch` / `finally` | May fail / handles the failure / runs either way |
+| `Throwable` | Parent of `Error` and `Exception` |
+| Checked / unchecked | Compiler forces you to handle it / does not (`RuntimeException`) |
+| `throw` / `throws` | Throws an exception object / declares that a method may throw |
+| Custom exception | Your class that extends `Exception` or `RuntimeException` |
 
 ## Check Yourself
 
@@ -2810,6 +3564,22 @@ This is **abstraction**, the fourth OOP concept from section 46. Interfaces, whi
 55. `Integer c = 128, d = 128;`. Why is `c == d` false?
 56. Can an abstract class have no abstract methods? Can it have a constructor?
 57. What happens if a child does not implement all the abstract methods?
+58. How do you create an object of an inner class, and of a static nested class?
+59. What is the difference between an anonymous object and an anonymous class?
+60. Why must a method that implements an interface be `public`?
+61. Why are interface variables `static` and `final`?
+62. Why can a class implement many interfaces but extend only one class?
+63. Why does a lambda work only with a functional interface?
+64. Why is an enum constructor private?
+65. Can you compare enums with `==`? Why?
+66. What happens without `@Override` if you misspell the method name?
+67. Why does `Serializable` have no methods?
+68. If the second of three lines in `try` fails, does the third one run?
+69. Why must `catch (Exception e)` come last?
+70. Do checked exceptions happen at compile time?
+71. What is the difference between `throw` and `throws`?
+72. What is the difference between an `Error` and an `Exception`?
+73. How do you create a custom unchecked exception?
 
 <details>
 <summary>Answers</summary>
@@ -2871,5 +3641,21 @@ This is **abstraction**, the fourth OOP concept from section 46. Interfaces, whi
 55. `==` compares objects, and only -128 to 127 are sure to be reused. Use `.equals()`.
 56. Yes to both. The constructor runs when a child object is created.
 57. It is a compile error, unless the child is also `abstract`.
+58. `obj.new B()` for an inner class, using an outer object. `new A.C()` for a static one.
+59. `new A();` is an object with no variable name. `new A() { ... };` creates a child class with no name, and an object of it.
+60. Interface methods are public automatically, and an override cannot have stricter access.
+61. An interface has no objects to hold instance variables, so there is one shared copy, and nobody should change it.
+62. Abstract methods have no body, so there is nothing to choose between. Two parent classes could have different bodies for the same method.
+63. With only one abstract method, Java knows which one the lambda implements.
+64. The constants are fixed, so no one outside may create more.
+65. Yes, because there is only one object for each constant.
+66. It compiles as a new method, and the parent's version runs instead.
+67. It is a marker interface. It only tells Java that objects of the class may be serialized.
+68. No. Java goes straight to the matching `catch` and does not return to `try`.
+69. It matches every exception, so the blocks after it could never run. The compiler reports an error.
+70. No. They happen at runtime. The compiler only checks that you handled or declared them.
+71. `throw` throws an exception object inside a method. `throws` declares that a method may throw one, so the caller must deal with it.
+72. An `Error` is a serious JVM or system problem that you normally do not handle. An `Exception` is a problem your program can handle.
+73. Extend `RuntimeException` and pass the message with `super(message)`.
 
 </details>
