@@ -3419,6 +3419,438 @@ By convention, the name ends with `Exception`.
 - Do not use exceptions for normal logic. `if (i != 0)` is better than catching a division by zero.
 - Be careful inside `catch`: an exception thrown there is **not** caught by the other `catch` blocks of the same `try`. In the course's repo (18.6), the `catch` block repeats `j = 18 / i`, so with `i = 0` the program still stops.
 
+## 70. User Input
+
+`System.out` prints to the screen. `System.in` reads from the keyboard. There are three ways to use it:
+
+| Way | Reads | Use |
+|---|---|---|
+| `System.in.read()` | One byte | Only to understand how input works |
+| `BufferedReader` | A whole line as text | Fast; large input |
+| `Scanner` | Numbers, words and lines | Easiest; small programs |
+
+### `System.in.read()`
+
+It returns the **number (ASCII code)** of one character, not the character:
+
+```java
+int num = System.in.read();    // you type 5
+System.out.println(num);       // 53, the code of '5'
+System.out.println(num - 48);  // 5, because '0' is 48
+```
+
+If you type `57`, it reads only the `5`. It can also fail, so `main` needs `throws IOException`.
+
+### `BufferedReader`
+
+```java
+import java.io.*;
+
+public class Demo {
+    public static void main(String[] args) throws IOException {
+        InputStreamReader in = new InputStreamReader(System.in);
+        BufferedReader br = new BufferedReader(in);
+
+        System.out.println("Enter a number");
+        int num = Integer.parseInt(br.readLine());
+        System.out.println(num);
+
+        br.close();
+    }
+}
+```
+
+```text
+keyboard → System.in → InputStreamReader → BufferedReader → readLine()
+            bytes        bytes → chars      stores many       one line as String
+                                            chars at once
+```
+
+- `readLine()` always returns a `String`, so convert numbers with `Integer.parseInt()`.
+- It returns `null` when there is no more input.
+- It can also read files: `new BufferedReader(new FileReader("data.txt"))`.
+
+### `Scanner`
+
+```java
+import java.util.Scanner;
+
+Scanner sc = new Scanner(System.in);
+int num = sc.nextInt();
+```
+
+| Method | Reads |
+|---|---|
+| `nextInt()`, `nextLong()`, `nextDouble()`, `nextBoolean()` | One value of that type |
+| `next()` | One word (stops at a space) |
+| `nextLine()` | The whole line, with spaces |
+| `next().charAt(0)` | One character; there is no `nextChar()` |
+| `hasNextInt()`, `hasNextLine()` | Whether more input exists |
+
+A wrong type, such as `abc` for `nextInt()`, throws `InputMismatchException`.
+
+### Reading different kinds of input
+
+**Array** (`3`, then `10 20 30`):
+
+```java
+int n = sc.nextInt();
+int[] nums = new int[n];
+for (int i = 0; i < n; i++) {
+    nums[i] = sc.nextInt();
+}
+```
+
+**2D array** (`2 2`, then the rows):
+
+```java
+int rows = sc.nextInt();
+int cols = sc.nextInt();
+int[][] table = new int[rows][cols];
+for (int i = 0; i < rows; i++)
+    for (int j = 0; j < cols; j++)
+        table[i][j] = sc.nextInt();
+```
+
+**Different types on different lines:**
+
+```java
+int age = sc.nextInt();
+sc.nextLine();                  // remove the leftover Enter
+String name = sc.nextLine();    // Navin Reddy
+double marks = sc.nextDouble();
+char grade = sc.next().charAt(0);
+```
+
+**Lines until the input ends:**
+
+```java
+while (sc.hasNextLine()) {
+    String line = sc.nextLine();
+    System.out.println(line);
+}
+```
+
+On the keyboard, end the input with **Ctrl + Z** and Enter on Windows, or **Ctrl + D** on Linux and macOS.
+
+**The same with `BufferedReader`:** read a line and split it.
+
+```java
+int n = Integer.parseInt(br.readLine().trim());
+String[] parts = br.readLine().trim().split("\\s+");  // split at spaces
+int[] nums = new int[n];
+for (int i = 0; i < n; i++) {
+    nums[i] = Integer.parseInt(parts[i]);
+}
+```
+
+**Easy to get wrong:** `nextLine()` directly after `nextInt()` gives an **empty string**. `nextInt()` reads the number but leaves the Enter, and `nextLine()` reads that. Add one extra `sc.nextLine();`, as above. In C++, the same happens with `cin >>` followed by `getline`.
+
+For competitive programming, `BufferedReader` is much faster than `Scanner` on large input.
+
+## 71. Closing Resources
+
+Files, database connections and network connections are **resources**. They must be closed after use. Otherwise, the program keeps holding them and can run out.
+
+### With `finally`
+
+Closing inside `try` is not safe, because an exception skips that line. `finally` always runs:
+
+```java
+BufferedReader br = null;
+try {
+    br = new BufferedReader(new InputStreamReader(System.in));
+    int num = Integer.parseInt(br.readLine());
+    System.out.println(num);
+} finally {
+    if (br != null) br.close();
+}
+```
+
+### With try-with-resources (better)
+
+Create the resource inside `try ( )`. Java closes it for you, even if there is an exception:
+
+```java
+try (BufferedReader br = new BufferedReader(new InputStreamReader(System.in))) {
+    int num = Integer.parseInt(br.readLine());
+    System.out.println(num);
+} catch (NumberFormatException e) {
+    System.out.println("Not a number");
+}
+```
+
+- It is shorter, and you cannot forget to close.
+- It works with any class that implements `AutoCloseable`, such as `BufferedReader`, `Scanner` and database connections.
+- For several resources, separate them with `;`.
+- The resource is closed **before** `catch` and `finally` run.
+
+Closing a `Scanner` or `BufferedReader` on `System.in` also closes `System.in`. After that, you cannot read from the keyboard again, so close it only at the end of the program.
+
+## 72. Threads
+
+A **thread** is the smallest unit of work that can run independently. Using several threads at the same time is **multithreading**.
+
+```text
+ App 1     App 2     App 3         software (SW)
+──────────────────────────
+     Operating system              scheduler decides which thread runs
+──────────────────────────
+  Hardware: CPU  +  RAM            CPU runs threads; RAM holds data
+```
+
+| | Meaning |
+|---|---|
+| **Process** | A running program with its own memory |
+| **Thread** | A task inside a process; threads of one process **share the heap** |
+| **Core** | Part of the CPU that runs threads |
+| **Scheduler** | Part of the OS that decides which thread runs, and when |
+
+A CPU with 2 cores normally runs 2 threads at the same instant (some CPUs run 2 per core). With more threads, the scheduler switches between them so fast that they seem to run together. This is **time sharing**.
+
+**Examples:** a browser downloads a file while you scroll. A Spring Boot web server normally uses a separate thread for each request, so one slow user does not block the others.
+
+Every Java program already has one thread, called **main**.
+
+### Creating a thread by extending `Thread`
+
+A normal object's methods run one after another:
+
+```java
+obj1.show();  // finishes completely
+obj2.show();  // then this starts
+```
+
+To run them together:
+
+1. Extend `Thread`.
+2. Put the work in a method called `run()`.
+3. Call `start()`.
+
+```java
+class A extends Thread {
+    @Override
+    public void run() {
+        for (int i = 1; i <= 100; i++) System.out.println("Hi");
+    }
+}
+
+class B extends Thread {
+    @Override
+    public void run() {
+        for (int i = 1; i <= 100; i++) System.out.println("Hello");
+    }
+}
+
+public class Demo {
+    public static void main(String[] args) {
+        A obj1 = new A();
+        B obj2 = new B();
+        obj1.start();
+        obj2.start();
+    }
+}
+```
+
+```text
+main ──┬── start() → thread 1: run() → Hi Hi Hi ...
+       └── start() → thread 2: run() → Hello Hello ...
+```
+
+The output is mixed and can change every time, because the scheduler decides the order.
+
+**Easy to get wrong:**
+
+- Call `start()`, not `run()`. `obj1.run()` is a normal method call in the current thread, so nothing runs in parallel.
+- A thread can be started only once. A second `start()` throws `IllegalThreadStateException`.
+
+## 73. Thread Priority, `sleep()` and States
+
+### Priority
+
+| | Value |
+|---|---|
+| `Thread.MIN_PRIORITY` | 1 |
+| `Thread.NORM_PRIORITY` (normal starting value) | 5 |
+| `Thread.MAX_PRIORITY` | 10 |
+
+```java
+System.out.println(obj1.getPriority());  // 5
+obj2.setPriority(Thread.MAX_PRIORITY);
+```
+
+Priority is only a **suggestion** to the scheduler. It does not guarantee the order, so never depend on it.
+
+### `Thread.sleep()`
+
+Pauses the current thread for a time in milliseconds:
+
+```java
+public void run() {
+    for (int i = 1; i <= 5; i++) {
+        System.out.println("Hi");
+        try {
+            Thread.sleep(10);
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+    }
+}
+```
+
+- `InterruptedException` is **checked**, so you must handle it.
+- `run()` cannot say `throws InterruptedException`, because `Thread`'s `run()` does not declare it. Use `try`-`catch` inside `run()`.
+- The thread sleeps for *at least* this time. It is not exact.
+
+### `join()`
+
+`t1.join()` makes the current thread wait until `t1` finishes. Use it when `main` needs the result:
+
+```java
+t1.start();
+t2.start();
+t1.join();
+t2.join();
+System.out.println("Both finished");
+```
+
+### Thread states
+
+```text
+         start()           scheduler picks it
+  New ───────────→ Runnable ⇄ Running ──────→ Dead
+                      ↑          │       run() ends
+                      │          │ sleep(), wait(), join()
+                      └─ Waiting ←┘
+              time over or notify()
+```
+
+In code, `getState()` uses slightly different names: `NEW`, `RUNNABLE` (includes running), `BLOCKED`, `WAITING`, `TIMED_WAITING` and `TERMINATED`.
+
+The course's repo mentions `stop()` for ending a thread. Do not use it: it is unsafe, and in current Java versions it only throws an exception. Let `run()` finish instead.
+
+## 74. `Runnable`
+
+If a class already extends another class, it cannot extend `Thread` too, because Java allows only one parent class. The solution is the `Runnable` **interface**:
+
+```java
+class A extends Z implements Runnable {
+    @Override
+    public void run() {
+        System.out.println("Hi");
+    }
+}
+```
+
+`Runnable` has only `run()`. It has **no `start()`**, so you give the object to a `Thread`:
+
+```java
+Runnable obj1 = new A();
+Thread t1 = new Thread(obj1);
+t1.start();    // obj1.start() is an error
+```
+
+### With a lambda
+
+`Runnable` has exactly one abstract method, so it is a functional interface:
+
+```java
+Runnable obj1 = () -> {
+    for (int i = 1; i <= 5; i++) System.out.println("Hi");
+};
+
+new Thread(obj1).start();
+```
+
+| | `extends Thread` | `implements Runnable` |
+|---|---|---|
+| Can extend another class | No | Yes |
+| Has `start()` | Yes | No; needs a `Thread` |
+| Works with a lambda | No | Yes |
+| Idea | The object *is* a thread | The object is *work* for a thread |
+
+Prefer `Runnable`. Real projects usually give the work to a ready-made group of threads (a **thread pool**, `ExecutorService`) instead of creating each `Thread`.
+
+## 75. Race Condition and `synchronized`
+
+**Mutation** means changing data. An object is **thread-safe** if it works correctly when several threads use it at the same time.
+
+### The problem
+
+Two threads each increase the same counter 100,000 times:
+
+```java
+class Counter {
+    int count;
+    void increment() { count++; }
+}
+
+public class Demo {
+    public static void main(String[] args) throws InterruptedException {
+        Counter c = new Counter();
+
+        Runnable work = () -> {
+            for (int i = 1; i <= 100000; i++) c.increment();
+        };
+
+        Thread t1 = new Thread(work);
+        Thread t2 = new Thread(work);
+        t1.start();
+        t2.start();
+        t1.join();
+        t2.join();
+
+        System.out.println(c.count);
+    }
+}
+```
+
+We expect 200,000. Four runs on this computer gave **146785, 181411, 200000 and 200000**. The result is different each time.
+
+### Why the count is too low
+
+`count++` looks like one step, but it is three: **read**, **add**, **write**. If both threads read the same value, one increase is lost:
+
+```text
+count = 5
+Thread 1: read 5
+Thread 2: read 5          ← before Thread 1 has written
+Thread 1: 5 + 1, write 6
+Thread 2: 5 + 1, write 6
+count = 6, but it should be 7
+```
+
+This is a **race condition**: the result depends on which thread is faster. It does not fail every time, which makes it hard to find.
+
+### The solution: `synchronized`
+
+```java
+class Counter {
+    int count;
+    synchronized void increment() { count++; }
+}
+```
+
+Only **one thread at a time** can run a `synchronized` method on the same object. The other thread waits. The result is now always 200,000.
+
+Every object has a **lock**. A thread takes the lock when it enters the method and gives it back when it leaves.
+
+- The lock belongs to the **object**. Two different `Counter` objects do not block each other.
+- It makes the program slower, because threads wait. Use it only where shared data changes.
+- For a simple counter, `AtomicInteger` is a good choice: `count.incrementAndGet()`.
+
+### How to stay thread-safe
+
+| Way | Example |
+|---|---|
+| Do not share data | Local variables: each thread has its own stack |
+| Share only data that never changes | Immutable objects such as `String` |
+| Control access to data that changes | `synchronized`, `AtomicInteger` |
+
+`StringBuffer` is thread-safe because its methods are synchronized. `StringBuilder` is not (section 39).
+
+**Important for Spring Boot:** normally one controller or service object is shared by all requests, and so by many threads. Do not store data of one user in its instance variables.
+
 ## Quick Revision
 
 | Term | One line |
@@ -3504,6 +3936,15 @@ By convention, the name ends with `Exception`.
 | Checked / unchecked | Compiler forces you to handle it / does not (`RuntimeException`) |
 | `throw` / `throws` | Throws an exception object / declares that a method may throw |
 | Custom exception | Your class that extends `Exception` or `RuntimeException` |
+| `BufferedReader` / `Scanner` | Fast, reads lines as text / easy, reads each type |
+| try-with-resources | `try (resource) { }` closes the resource automatically |
+| Thread | Smallest unit of work; threads share the heap |
+| Scheduler | Part of the OS that decides which thread runs |
+| `start()` / `run()` | Starts a new thread / the work it does |
+| `sleep()` / `join()` | Pause this thread / wait for another thread to finish |
+| `Runnable` | Interface with only `run()`; give it to a `Thread` |
+| Race condition | Result depends on the timing of threads |
+| `synchronized` | One thread at a time per object |
 
 ## Check Yourself
 
@@ -3580,6 +4021,14 @@ By convention, the name ends with `Exception`.
 71. What is the difference between `throw` and `throws`?
 72. What is the difference between an `Error` and an `Exception`?
 73. How do you create a custom unchecked exception?
+74. You type `5`. Why does `System.in.read()` give 53?
+75. Why can `nextLine()` after `nextInt()` return an empty string?
+76. Why is try-with-resources better than closing in `finally`?
+77. What happens if you call `run()` instead of `start()`?
+78. Does a thread with priority 10 always finish first?
+79. Why would you use `Runnable` instead of extending `Thread`?
+80. Two threads call `count++` on the same object. Why can the result be too low?
+81. What does `synchronized` do?
 
 <details>
 <summary>Answers</summary>
@@ -3657,5 +4106,13 @@ By convention, the name ends with `Exception`.
 71. `throw` throws an exception object inside a method. `throws` declares that a method may throw one, so the caller must deal with it.
 72. An `Error` is a serious JVM or system problem that you normally do not handle. An `Exception` is a problem your program can handle.
 73. Extend `RuntimeException` and pass the message with `super(message)`.
+74. It returns the code of the character, and the code of `'5'` is 53.
+75. `nextInt()` leaves the Enter in the input, and `nextLine()` reads it. Add an extra `sc.nextLine();`.
+76. It is shorter, and Java always closes the resource, so you cannot forget.
+77. It is a normal method call. No new thread starts, so nothing runs in parallel.
+78. No. Priority is only a suggestion to the scheduler.
+79. The class can still extend another class, and `Runnable` works with lambdas.
+80. `count++` is read, add and write. Both threads can read the same value, so one increase is lost.
+81. It lets only one thread at a time run that method on the same object.
 
 </details>
