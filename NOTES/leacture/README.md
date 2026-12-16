@@ -1,0 +1,37 @@
+# Java Spring Boot: Lecture Notes
+
+One file for each part of the [video](https://www.youtube.com/watch?v=q6z_UCBM5Ek), in the same order.
+
+| # | Topic | Starts at | Source code | Notes |
+|---|---|---|---|---|
+| 1 | [Core Java](01_core_java.md) | [00:00:00](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=0s) | [Javacode](https://github.com/navinreddy20/Javacode) | In progress |
+| 2 | [Maven](02_maven.md) | [13:32:51](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=48771s) | - | Not started |
+| 3 | [Gradle](03_gradle.md) | [15:42:13](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=56533s) | - | Not started |
+| 4 | [JUnit](04_junit.md) | [16:13:17](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=58397s) | - | Not started |
+| 5 | [Git](05_git.md) | [19:04:46](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=68686s) | - | Not started |
+| 6 | [DSA](06_dsa.md) | [21:05:16](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=75916s) | - | Not started |
+| 7 | [JDBC](07_jdbc.md) | [26:12:28](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=94348s) | [Javacode](https://github.com/navinreddy20/Javacode) | Not started |
+| 8 | [Servlets and JSP](08_servlets_jsp.md) | [28:39:36](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=103176s) | - | Not started |
+| 9 | [REST API and Web Services](09_rest_api_web_services.md) | [32:08:43](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=115723s) | - | Not started |
+| 10 | [What Is an ORM Tool?](10_orm.md) | [34:43:17](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=124997s) | - | Not started |
+| 11 | [Hibernate](11_hibernate.md) | [34:53:11](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=125591s) | [hibernateyt](https://github.com/navinreddy20/hibernateyt) | Not started |
+| 12 | [Spring Framework](12_spring_framework.md) | [35:44:49](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=128689s) | [spring6yt](https://github.com/navinreddy20/spring6yt) | Not started |
+| 13 | [Spring REST API Using Spring Boot](13_spring_boot_rest_api.md) | [37:38:20](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=135500s) | - | Not started |
+| 14 | [Spring JDBC](14_spring_jdbc.md) | [38:55:14](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=140114s) | - | Not started |
+| 15 | [Spring Data JPA](15_spring_data_jpa.md) | [39:24:38](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=141878s) | - | Not started |
+| 16 | [Project Using Spring Boot MVC](16_spring_boot_mvc_project.md) | [39:55:47](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=143747s) | - | Not started |
+| 17 | [Spring Security](17_spring_security.md) | [41:40:32](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=150032s) | - | Not started |
+| 18 | [JWT](18_jwt.md) | [43:36:28](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=156988s) | - | Not started |
+| 19 | [OAuth2](19_oauth2.md) | [44:40:32](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=160832s) | - | Not started |
+| 20 | [Logging in Java Using Log4j](20_log4j.md) | [44:56:28](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=161788s) | - | Not started |
+| 21 | [Spring Boot MongoDB Full Project](21_spring_boot_mongodb_project.md) | [46:03:03](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=165783s) | - | Not started |
+| 22 | [Docker for Java Developers](22_docker.md) | [47:18:23](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=170303s) | - | Not started |
+| 23 | [Cloud Deployment](23_cloud_deployment.md) | [49:30:26](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=178226s) | - | Not started |
+| 24 | [Spring AI](24_spring_ai.md) | [51:00:41](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=183641s) | [SpringAIwithModels](https://github.com/navinreddy20/SpringAIwithModels) | Not started |
+| 25 | [DeepSeek Open Source Using Ollama and Spring AI](25_deepseek_ollama_spring_ai.md) | [51:47:59](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=186479s) | [SpringAI-Ollama-master](https://github.com/navinreddy20/SpringAI-Ollama-master) | Not started |
+| 26 | [Microservices](26_microservices.md) | [52:08:08](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=187688s) | [MicroserviceTutorials](https://github.com/navinreddy20/MicroserviceTutorials) | Not started |
+| 27 | [Spring Boot + Kafka](27_spring_boot_kafka.md) | [54:15:20](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=195320s) | [kafka-telusko](https://github.com/teluskoOrg/kafka-telusko) | Not started |
+| 28 | [Linux](28_linux.md) | [55:34:32](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=200072s) | - | Not started |
+| 29 | [Ansible](29_ansible.md) | [57:10:25](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=205825s) | - | Not started |
+| 30 | [Jenkins](30_jenkins.md) | [58:56:44](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=212204s) | - | Not started |
+| 31 | [Terraform](31_terraform.md) | [60:13:33](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=216813s) | - | Not started |

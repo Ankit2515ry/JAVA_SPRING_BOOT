@@ -3727,7 +3727,24 @@ System.out.println("Both finished");
 
 In code, `getState()` uses slightly different names: `NEW`, `RUNNABLE` (includes running), `BLOCKED`, `WAITING`, `TIMED_WAITING` and `TERMINATED`.
 
-The course's repo mentions `stop()` for ending a thread. Do not use it: it is unsafe, and in current Java versions it only throws an exception. Let `run()` finish instead.
+| State | Meaning | How it gets there |
+|---|---|---|
+| **New** | Object created, not started | `new Thread(...)` |
+| **Runnable** | Ready, waiting for the CPU | `start()` |
+| **Running** | The CPU is running it | The scheduler picks it, then `run()` runs |
+| **Waiting** | Paused | `sleep()`, `wait()`, `join()` |
+| **Dead** | Finished; cannot be started again | `run()` ends |
+
+| | `sleep()` | `wait()` |
+|---|---|---|
+| Wakes up | When the time is over | When another thread calls `notify()` |
+| Belongs to | `Thread` class | Every object (from `Object`) |
+| Gives up the lock | No | Yes |
+| Where | Anywhere | Only inside `synchronized` code |
+
+Section 75 has an example of `wait()` and `notify()`.
+
+The lecture diagram and repo also show `stop()` leading to Dead. Do not use it: it is unsafe, and in current Java versions it only throws an exception. Let `run()` finish instead.
 
 ## 74. `Runnable`
 
@@ -3839,6 +3856,28 @@ Every object has a **lock**. A thread takes the lock when it enters the method a
 - It makes the program slower, because threads wait. Use it only where shared data changes.
 - For a simple counter, `AtomicInteger` is a good choice: `count.incrementAndGet()`.
 
+### `wait()` and `notify()`
+
+These let one thread wait until another has something ready:
+
+```java
+class Box {
+    private boolean ready;
+
+    synchronized void take() throws InterruptedException {
+        while (!ready) wait();        // give up the lock and wait
+        System.out.println("got it");
+    }
+
+    synchronized void put() {
+        ready = true;
+        notify();                     // wake up one waiting thread
+    }
+}
+```
+
+`notifyAll()` wakes up all waiting threads. Use `while` and not `if`, because the thread must check again after it wakes up. Modern code usually uses ready-made classes such as `BlockingQueue` instead.
+
 ### How to stay thread-safe
 
 | Way | Example |
@@ -3850,6 +3889,374 @@ Every object has a **lock**. A thread takes the lock when it enters the method a
 `StringBuffer` is thread-safe because its methods are synchronized. `StringBuilder` is not (section 39).
 
 **Important for Spring Boot:** normally one controller or service object is shared by all requests, and so by many threads. Do not store data of one user in its instance variables.
+
+## 76. Collections
+
+An array has a fixed size. **Collections** are ready-made classes for storing groups of objects that can grow and shrink. Each one is based on a **data structure**, which is a way to organise data.
+
+### Three similar names
+
+| Name | What it is |
+|---|---|
+| **Collection API** | The whole concept: all the interfaces and classes together |
+| **`Collection`** | An **interface**; the parent of `List`, `Queue` and `Set` |
+| **`Collections`** | A **class** with helper methods, such as `Collections.sort()` |
+
+They are in the `java.util` package, so you need an import.
+
+### Hierarchy
+
+```text
+Iterable
+└── Collection (interface)                     Map (interface, separate)
+    ├── List    → ArrayList, LinkedList        ├── HashMap
+    ├── Queue   → PriorityQueue                ├── LinkedHashMap
+    │   └── Deque → ArrayDeque, LinkedList     ├── TreeMap
+    └── Set     → HashSet, LinkedHashSet,      └── Hashtable
+                  TreeSet
+```
+
+`Map` is part of the Collection API but does **not** extend `Collection`, because it stores pairs and not single values.
+
+### Which one to use
+
+| | Order | Duplicates | Use when |
+|---|---|---|---|
+| **List** | Order of adding, with an index | Allowed | Position matters |
+| **Set** | Depends on the class | **Not allowed** | Values must be unique |
+| **Queue** | Usually first in, first out | Allowed | Processing in turn |
+| **Map** | Depends on the class | Keys: no; values: yes | Finding a value by its key |
+
+| C++ | Java |
+|---|---|
+| `vector` | `ArrayList` |
+| `list` | `LinkedList` |
+| `unordered_set` / `set` | `HashSet` / `TreeSet` |
+| `unordered_map` / `map` | `HashMap` / `TreeMap` |
+| `queue`, `stack`, `deque` | `ArrayDeque` |
+| `priority_queue` (largest first) | `PriorityQueue` (**smallest** first) |
+
+### Collections store objects, not primitives
+
+```java
+Collection nums = new ArrayList();  // raw type: works, but gives a warning
+nums.add(6);                        // autoboxed to an Integer object
+nums.add("5");                      // also accepted: dangerous
+
+for (Object n : nums) {
+    int num = (Integer) n;          // ClassCastException at "5", at runtime
+}
+```
+
+Without a type, every element is treated as an `Object`.
+
+### Generics: give the type
+
+Write the type in `< >` to remove the warning and the casting:
+
+```java
+Collection<Integer> nums = new ArrayList<>();
+nums.add(6);
+nums.add("5");            // compile error: String cannot be converted to Integer
+
+for (int n : nums) {      // no cast needed
+    System.out.println(n * 2);
+}
+```
+
+This is called **generics**. It moves the mistake from runtime to compile time. Use the wrapper class: `<Integer>`, not `<int>`. The right side can be just `<>` (the **diamond operator**).
+
+### Does a `Collection` have an index?
+
+**The reference type decides.** `ArrayList` has indexes, but the `Collection` interface has no `get()`, because sets have no index:
+
+```java
+Collection<Integer> a = new ArrayList<>();
+a.get(0);    // error: cannot find symbol
+
+List<Integer> b = new ArrayList<>();
+b.add(6);
+b.get(0);    // works
+```
+
+This is the rule from section 54: the reference type decides what you can call. Use `List` when you need an index.
+
+### Methods of every `Collection`
+
+| Method | Meaning |
+|---|---|
+| `add(x)` | Adds |
+| `remove(x)` | Removes |
+| `contains(x)` | Is it there? |
+| `size()` | Number of elements |
+| `isEmpty()` | Is it empty? |
+| `clear()` | Removes everything |
+| `addAll(other)` | Adds all from another collection |
+
+Printing a collection shows its values: `[6, 5, 8, 2]`.
+
+## 77. `List`
+
+A **List** keeps the order of adding, has an **index** and allows duplicates.
+
+```java
+List<Integer> nums = new ArrayList<>();
+nums.add(6);
+nums.add(5);
+nums.add(8);
+nums.add(2);
+System.out.println(nums.get(2));      // 8
+System.out.println(nums.indexOf(2));  // 3: the value 2 is at index 3
+```
+
+| Method | Meaning |
+|---|---|
+| `get(i)` | Value at index `i` |
+| `set(i, x)` | Replaces the value at index `i` |
+| `add(i, x)` | Inserts at index `i` and shifts the rest |
+| `remove(i)` | Removes at index `i` |
+| `indexOf(x)` | First index of `x`, or -1 |
+
+An invalid index throws `IndexOutOfBoundsException`.
+
+| | `ArrayList` | `LinkedList` |
+|---|---|---|
+| Based on | Array that grows | Nodes linked to each other |
+| `get(i)` | Fast | Slow: walks through the nodes |
+| Add or remove at the start | Slow: shifts everything | Fast |
+| Use | Almost always | Rarely |
+
+**Easy to get wrong:** in a `List<Integer>`, `nums.remove(1)` removes at **index** 1. To remove the **value** 1, write `nums.remove(Integer.valueOf(1))`.
+
+`List.of(1, 2, 3)` creates a list that cannot be changed. Adding to it throws `UnsupportedOperationException`.
+
+**Why `List<Integer> nums = new ArrayList<>()` and not `ArrayList<Integer> nums`?** You can change the class later without changing the rest of the code. This is the loose coupling from section 61.
+
+## 78. `Set`
+
+A **Set** stores only unique values and has no index.
+
+```java
+Set<Integer> nums = new HashSet<>();
+nums.add(62);
+nums.add(54);
+nums.add(82);
+nums.add(21);
+nums.add(54);              // ignored; add() returns false
+System.out.println(nums);  // 4 values, in no particular order
+```
+
+| | Order | Speed | Based on |
+|---|---|---|---|
+| `HashSet` | No guaranteed order | Fastest: about O(1) | Hash table |
+| `LinkedHashSet` | Order of adding: `[62, 54, 82, 21]` | Almost as fast | Hash table + linked list |
+| `TreeSet` | **Sorted**: `[21, 54, 62, 82]` | O(log n) | Red-black tree |
+
+`HashSet` finds duplicates with `hashCode()` and `equals()`. For your own classes, override both (section 56).
+
+To remove duplicates from a list: `new ArrayList<>(new LinkedHashSet<>(list))`.
+
+### Iterator
+
+An **iterator** goes through a collection one value at a time. It works for every `Collection`, with or without an index:
+
+```java
+Iterator<Integer> values = nums.iterator();
+while (values.hasNext()) {
+    System.out.println(values.next());
+}
+```
+
+`for (int n : nums)` uses an iterator internally, and is shorter. `Collection` gets this from its parent, `Iterable`.
+
+**Easy to get wrong:** removing from a collection inside a for-each loop usually throws `ConcurrentModificationException`. Use one of these:
+
+```java
+values.remove();               // after values.next(), inside the while loop
+nums.removeIf(n -> n > 60);    // shorter
+```
+
+## 79. `Queue` and `Deque`
+
+A **Queue** handles values in turn: first in, first out (FIFO).
+
+```java
+Queue<Integer> q = new ArrayDeque<>();
+q.offer(1);                    // add at the end
+q.offer(2);
+System.out.println(q.peek());  // 1: look at the first
+System.out.println(q.poll());  // 1: take the first out
+```
+
+A **Deque** (double-ended queue, say "deck") can add and remove at both ends. It also works as a **stack** (last in, first out):
+
+```java
+Deque<Integer> stack = new ArrayDeque<>();
+stack.push(1);
+stack.push(2);
+System.out.println(stack.pop());  // 2
+```
+
+A `PriorityQueue` always gives the **smallest** value first. For the largest first, use `new PriorityQueue<>(Comparator.reverseOrder())`.
+
+## 80. `Map`
+
+A **Map** stores **key and value** pairs. You find a value by its key, as in a phone book.
+
+```java
+Map<String, Integer> students = new HashMap<>();
+students.put("Navin", 56);
+students.put("Harsh", 23);
+students.put("Sushil", 67);
+students.put("Harsh", 45);                  // same key: replaces 23
+
+System.out.println(students.get("Harsh"));  // 45
+System.out.println(students.size());        // 3
+```
+
+- **Keys are unique**: they behave like a `Set`. Values can repeat.
+- You add with **`put()`**, not `add()`.
+- The methods are the same for all types. Only `<Key, Value>` changes, such as `Map<Integer, Student>`.
+
+| Method | Meaning |
+|---|---|
+| `put(k, v)` | Adds, or replaces the value if the key exists |
+| `putIfAbsent(k, v)` | Adds only if the key is not there |
+| `get(k)` | Value, or `null` if the key is missing |
+| `getOrDefault(k, d)` | Value, or `d` if the key is missing |
+| `containsKey(k)` | Is the key there? |
+| `remove(k)` | Removes the pair |
+| `size()` | Number of pairs |
+| `keySet()` | All keys, as a `Set` |
+| `values()` | All values |
+| `entrySet()` | All pairs |
+
+### Going through a map
+
+```java
+for (String key : students.keySet()) {
+    System.out.println(key + " : " + students.get(key));
+}
+
+for (Map.Entry<String, Integer> e : students.entrySet()) {  // avoids a second lookup
+    System.out.println(e.getKey() + " : " + e.getValue());
+}
+```
+
+### Counting, a common use
+
+```java
+Map<Character, Integer> count = new HashMap<>();
+for (char c : "banana".toCharArray()) {
+    count.put(c, count.getOrDefault(c, 0) + 1);
+}
+System.out.println(count);  // a = 3, b = 1, n = 2
+```
+
+### Types of map
+
+| | Key order | `null` key | Notes |
+|---|---|---|---|
+| `HashMap` | No guaranteed order | One allowed | The normal choice |
+| `LinkedHashMap` | Order of adding | One allowed | |
+| `TreeMap` | **Sorted by key** | Not allowed, with normal sorting | O(log n) |
+| `Hashtable` | No guaranteed order | Not allowed | Old; synchronized |
+
+For several threads, use `ConcurrentHashMap` instead of `Hashtable`.
+
+**Easy to get wrong:** `int x = map.get("missing");` throws a `NullPointerException`, because `null` cannot be unboxed. Use `getOrDefault()`. Unlike C++, reading a missing key does not add it.
+
+## 81. Sorting: `Comparator` and `Comparable`
+
+```java
+List<Integer> nums = new ArrayList<>(List.of(43, 31, 72, 29));
+Collections.sort(nums);
+System.out.println(nums);  // [29, 31, 43, 72]
+```
+
+`nums.sort(null)` does the same. For your own order, use a `Comparator`.
+
+### `Comparator`: your own sorting logic
+
+Its method `compare(i, j)` returns an `int`:
+
+| Returns | Meaning |
+|---|---|
+| Negative | `i` comes first |
+| 0 | Equal |
+| Positive | `j` comes first |
+
+Sort by the last digit:
+
+```java
+Comparator<Integer> com = new Comparator<>() {
+    @Override
+    public int compare(Integer i, Integer j) {
+        return Integer.compare(i % 10, j % 10);
+    }
+};
+Collections.sort(nums, com);
+System.out.println(nums);  // [31, 72, 43, 29]
+```
+
+`Comparator` is a functional interface, so a lambda works:
+
+```java
+Comparator<Integer> com = (i, j) -> Integer.compare(i % 10, j % 10);
+```
+
+### Sorting your own objects
+
+```java
+List<Student> studs = new ArrayList<>();
+// ... add students
+Collections.sort(studs);  // error: Java does not know how to compare students
+```
+
+**Way 1: `Comparable`.** The class itself defines its natural order:
+
+```java
+class Student implements Comparable<Student> {
+    int age;
+    String name;
+
+    Student(int age, String name) {
+        this.age = age;
+        this.name = name;
+    }
+
+    @Override
+    public int compareTo(Student that) {
+        return Integer.compare(this.age, that.age);
+    }
+}
+```
+
+Now `Collections.sort(studs)` sorts by age.
+
+**Way 2: `Comparator`.** The logic is outside the class, so you can have several orders:
+
+```java
+studs.sort((a, b) -> a.name.compareTo(b.name));              // by name
+studs.sort(Comparator.comparing(s -> s.age));                // by age, shorter
+studs.sort(Comparator.comparing((Student s) -> s.age).reversed());  // oldest first
+```
+
+| | `Comparable` | `Comparator` |
+|---|---|---|
+| Meaning | "I can compare myself" | "I compare two others" |
+| Method | `compareTo(that)` | `compare(a, b)` |
+| Package | `java.lang` | `java.util` |
+| Where | Inside the class | Outside the class |
+| How many orders | One | Many |
+| Use | `Collections.sort(list)` | `Collections.sort(list, com)` |
+
+**Easy to get wrong:**
+
+- The course's repo writes `i.age > j.age ? 1 : -1`, which never returns 0 for equal values. This breaks the rules of `compare()` and can cause errors on larger lists. Use `Integer.compare()`.
+- Do not write `return i - j;`. Very large and very negative numbers overflow and sort wrongly.
+- The repo's `CompareTo` has a capital `C`, so it would not implement the interface. The name is `compareTo`.
+- In C++, the comparison function returns `true` or `false`. In Java, it returns an `int`.
 
 ## Quick Revision
 
@@ -3945,6 +4352,14 @@ Every object has a **lock**. A thread takes the lock when it enters the method a
 | `Runnable` | Interface with only `run()`; give it to a `Thread` |
 | Race condition | Result depends on the timing of threads |
 | `synchronized` | One thread at a time per object |
+| `wait()` / `notify()` | Give up the lock and wait / wake up a waiting thread |
+| `Collection` / `Collections` | Interface / class with helper methods |
+| Generics | `List<Integer>`: the type is checked at compile time |
+| `List` / `Set` / `Queue` / `Map` | Index / unique / in turn / key and value |
+| `HashSet` / `LinkedHashSet` / `TreeSet` | No order / order of adding / sorted |
+| `HashMap` / `TreeMap` | No order / sorted by key |
+| Iterator | Goes through a collection one value at a time |
+| `Comparable` / `Comparator` | Order inside the class / order outside the class |
 
 ## Check Yourself
 
@@ -4029,6 +4444,14 @@ Every object has a **lock**. A thread takes the lock when it enters the method a
 79. Why would you use `Runnable` instead of extending `Thread`?
 80. Two threads call `count++` on the same object. Why can the result be too low?
 81. What does `synchronized` do?
+82. What is the difference between `sleep()` and `wait()`?
+83. What is the difference between `Collection` and `Collections`?
+84. Why is `a.get(0)` an error in `Collection<Integer> a = new ArrayList<>();`?
+85. Why should you write `List<Integer>` and not just `List`?
+86. Which set keeps values sorted, and which keeps the order of adding?
+87. What happens if you `put()` a key that already exists?
+88. Does `Map` extend `Collection`?
+89. When would you use `Comparator` instead of `Comparable`?
 
 <details>
 <summary>Answers</summary>
@@ -4114,5 +4537,13 @@ Every object has a **lock**. A thread takes the lock when it enters the method a
 79. The class can still extend another class, and `Runnable` works with lambdas.
 80. `count++` is read, add and write. Both threads can read the same value, so one increase is lost.
 81. It lets only one thread at a time run that method on the same object.
+82. `sleep()` wakes up after a time and keeps the lock. `wait()` gives up the lock and wakes up on `notify()`.
+83. `Collection` is an interface, the parent of `List`, `Set` and `Queue`. `Collections` is a class with helper methods such as `sort()`.
+84. The reference type is `Collection`, which has no `get()`. Use `List`.
+85. The compiler then rejects wrong types, and you do not need casts.
+86. `TreeSet` is sorted. `LinkedHashSet` keeps the order of adding.
+87. The old value is replaced, and `put()` returns the old value.
+88. No. It stores pairs, so it is a separate interface.
+89. When you need several orders, or cannot change the class.
 
 </details>
