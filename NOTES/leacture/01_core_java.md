@@ -4258,6 +4258,746 @@ studs.sort(Comparator.comparing((Student s) -> s.age).reversed());  // oldest fi
 - The repo's `CompareTo` has a capital `C`, so it would not implement the interface. The name is `compareTo`.
 - In C++, the comparison function returns `true` or `false`. In Java, it returns an `int`.
 
+## 82. `forEach()` and the `Consumer` Interface
+
+There are several ways to print a list:
+
+```java
+List<Integer> nums = Arrays.asList(4, 5, 7, 3, 2, 6);
+
+for (int i = 0; i < nums.size(); i++) System.out.println(nums.get(i));  // normal for
+for (int n : nums) System.out.println(n);                               // enhanced for
+nums.forEach(n -> System.out.println(n));                               // forEach method
+```
+
+`forEach()` gives each value to the code you pass in.
+
+### From interface to lambda
+
+`forEach()` needs an object of `Consumer`. This is a functional interface from `java.util.function`:
+
+```java
+public interface Consumer<T> {
+    void accept(T t);      // takes a value, returns nothing
+}
+```
+
+**Step 1: write a class that implements it**
+
+```java
+class PrintConsumer implements Consumer<Integer> {
+    @Override
+    public void accept(Integer n) {
+        System.out.println(n);
+    }
+}
+
+nums.forEach(new PrintConsumer());
+```
+
+**Step 2: anonymous inner class**, because the class is used only once
+
+```java
+Consumer<Integer> con = new Consumer<Integer>() {
+    @Override
+    public void accept(Integer n) {
+        System.out.println(n);
+    }
+};
+nums.forEach(con);
+```
+
+**Step 3: lambda**, because there is only one abstract method
+
+```java
+Consumer<Integer> con = (Integer n) -> { System.out.println(n); };
+```
+
+**Step 4: shorter lambda**, because Java knows the type
+
+```java
+Consumer<Integer> con = n -> System.out.println(n);
+```
+
+**Step 5: pass it directly**
+
+```java
+nums.forEach(n -> System.out.println(n));
+```
+
+**Step 6: method reference** (section 86)
+
+```java
+nums.forEach(System.out::println);
+```
+
+All six do the same thing. The same path works for every functional interface below.
+
+## 83. Stream API
+
+**Task:** take the even numbers, double them and add them up.
+
+```java
+int sum = 0;
+for (int n : nums) {
+    if (n % 2 == 0) {
+        sum = sum + n * 2;
+    }
+}
+System.out.println(sum);  // 24
+```
+
+With a stream, you say *what* you want, not how to loop:
+
+```java
+int result = nums.stream()
+                 .filter(n -> n % 2 == 0)
+                 .map(n -> n * 2)
+                 .reduce(0, (c, e) -> c + e);
+System.out.println(result);  // 24
+```
+
+```text
+nums      4  5  7  3  2  6
+            │ filter: keep even numbers
+          4           2  6
+            │ map: double each one
+          8           4  12
+            │ reduce: combine into one
+          24
+```
+
+### What a stream is
+
+- `Stream` is an **interface** in `java.util.stream`. You get an object of it with `nums.stream()`.
+- A stream does not store data. It is a flow of values from the collection.
+- It **does not change the original list**. `nums` is still `[4, 5, 7, 3, 2, 6]`.
+- It can be used **only once**:
+
+```java
+Stream<Integer> s1 = nums.stream();
+s1.forEach(n -> System.out.println(n));  // works
+s1.forEach(n -> System.out.println(n));  // IllegalStateException: stream has
+                                         // already been operated upon or closed
+```
+
+Call `nums.stream()` again to get a new one.
+
+### One step at a time
+
+Each method returns a new stream, so these are the same:
+
+```java
+Stream<Integer> s1 = nums.stream();
+Stream<Integer> s2 = s1.filter(n -> n % 2 == 0);
+Stream<Integer> s3 = s2.map(n -> n * 2);
+int result = s3.reduce(0, (c, e) -> c + e);
+```
+
+Calling them in one chain is called **method chaining**.
+
+### Two kinds of operations
+
+| | Intermediate | Terminal |
+|---|---|---|
+| Returns | Another stream | A result, or nothing |
+| Examples | `filter`, `map`, `sorted`, `distinct`, `limit` | `forEach`, `reduce`, `count`, `toList`, `findFirst` |
+| How many | Any number | One, at the end |
+
+Streams are **lazy**: nothing runs until there is a terminal operation.
+
+```java
+nums.stream().filter(n -> { System.out.println("checking"); return true; });
+// prints nothing
+```
+
+## 84. `filter`, `map`, `reduce` and Others
+
+| Method | Needs | Its method | Does |
+|---|---|---|---|
+| `forEach` | `Consumer<T>` | `void accept(T t)` | Uses each value |
+| `filter` | `Predicate<T>` | `boolean test(T t)` | Keeps values that give `true` |
+| `map` | `Function<T, R>` | `R apply(T t)` | Changes each value |
+| `reduce` | `BinaryOperator<T>` | `T apply(T a, T b)` | Combines all values into one |
+
+All are functional interfaces, so each can be a lambda.
+
+### `filter` and `Predicate`
+
+A **predicate** answers yes or no for each value.
+
+```java
+// 1. Anonymous inner class
+Predicate<Integer> p = new Predicate<Integer>() {
+    @Override
+    public boolean test(Integer n) {
+        if (n % 2 == 0)
+            return true;
+        else
+            return false;
+    }
+};
+
+// 2. The condition is already true or false
+        return n % 2 == 0;
+
+// 3. Lambda
+Predicate<Integer> p = n -> n % 2 == 0;
+
+// 4. Pass it directly
+nums.stream().filter(n -> n % 2 == 0)   // 4, 2, 6
+```
+
+### `map` and `Function`
+
+`Function<Integer, Integer>` means: takes an `Integer`, returns an `Integer`.
+
+```java
+// 1. Anonymous inner class
+Function<Integer, Integer> fun = new Function<Integer, Integer>() {
+    @Override
+    public Integer apply(Integer n) {
+        return n * 2;
+    }
+};
+
+// 2. Lambda
+Function<Integer, Integer> fun = n -> n * 2;
+
+// 3. Pass it directly
+nums.stream().map(n -> n * 2)   // 8, 10, 14, 6, 4, 12
+```
+
+The result can have a different type: `students.stream().map(s -> s.getName())` turns students into names.
+
+This `map()` has nothing to do with the `Map` collection.
+
+### `reduce` and `BinaryOperator`
+
+`reduce` combines all values into one. `c` is the result so far (carry) and `e` is the next element.
+
+```java
+// 1. Anonymous inner class
+BinaryOperator<Integer> op = new BinaryOperator<Integer>() {
+    @Override
+    public Integer apply(Integer c, Integer e) {
+        return c + e;
+    }
+};
+
+// 2. Lambda
+BinaryOperator<Integer> op = (c, e) -> c + e;
+
+// 3. Pass it directly
+.reduce(0, (c, e) -> c + e)
+
+// 4. Method reference
+.reduce(0, Integer::sum)
+```
+
+For the values 8, 4, 12:
+
+| Step | `c` | `e` | `c + e` |
+|---|---|---|---|
+| Start | 0 | 8 | 8 |
+| 2 | 8 | 4 | 12 |
+| 3 | 12 | 12 | **24** |
+
+The first `0` is the starting value (**identity**). It is also the result if the stream is empty. For multiplication, use `1`.
+
+Without a starting value, `reduce` returns an `Optional` (section 85), because there may be no values.
+
+### Other useful methods
+
+| Method | Does |
+|---|---|
+| `sorted()` | Sorts; also accepts a `Comparator` |
+| `distinct()` | Removes duplicates |
+| `limit(n)` / `skip(n)` | First `n` values / without the first `n` |
+| `count()` | Number of values |
+| `toList()` | Puts the result into a list that cannot be changed (Java 16+) |
+| `collect(Collectors.toSet())` | Puts the result into a set |
+| `findFirst()` | First value, as an `Optional` |
+| `anyMatch(p)` / `allMatch(p)` | Does any / does every value match? |
+
+### `mapToInt`
+
+A normal `Stream<Integer>` has no `sum()`. `mapToInt` gives an `IntStream`, which has number methods and avoids boxing:
+
+```java
+int total = nums.stream().mapToInt(n -> n).sum();                      // 27
+double avg = nums.stream().mapToInt(n -> n).average().orElse(0);       // 4.5
+int max = nums.stream().mapToInt(n -> n).max().orElse(0);              // 7
+```
+
+### `parallelStream()`
+
+It splits the work between several threads, which run on different CPU cores:
+
+```java
+nums.parallelStream().map(n -> slowWork(n)).toList();
+```
+
+**Measuring the time:**
+
+```java
+long start = System.currentTimeMillis();
+// work
+long end = System.currentTimeMillis();
+System.out.println((end - start) + " ms");
+```
+
+`System.currentTimeMillis()` gives the milliseconds since the **Unix epoch**: 1 January 1970, 00:00 UTC. Computers commonly count time from this moment. For exact measurements of a duration, `System.nanoTime()` is better.
+
+A test on this computer (16 logical processors) with 10,000 values, waiting 1 ms or more for each:
+
+| | Time |
+|---|---|
+| `stream()` | 13,456 ms |
+| `parallelStream()` | 710 ms |
+
+**Parallel is not always faster.** Splitting the work costs time too, so small or simple tasks gain nothing.
+
+- Use it for a lot of data or slow work on each value.
+- The order of `forEach()` is not fixed: one run printed `3 7 5 4 6 2`. Use `forEachOrdered()` if order matters.
+- Do not change shared variables inside it. That causes a race condition (section 75).
+
+**Easy to get wrong:** a lambda cannot change a local variable from outside, so `nums.forEach(n -> sum += n)` is an error. Use `reduce()` or `sum()`.
+
+## 85. `Optional`
+
+`Optional` is a box that contains a value or is empty. It helps to avoid a `NullPointerException`, because the type tells you that a value may be missing.
+
+```java
+List<String> names = Arrays.asList("Navin", "Laxmi", "John", "Kishor");
+
+Optional<String> name = names.stream()
+                             .filter(s -> s.contains("x"))
+                             .findFirst();
+System.out.println(name);  // Optional[Laxmi]
+```
+
+If nothing matches, you get `Optional.empty` and not `null`.
+
+| Method | If there is a value | If it is empty |
+|---|---|---|
+| `orElse("Not found")` | The value | `"Not found"` |
+| `get()` | The value | `NoSuchElementException` |
+| `isPresent()` | `true` | `false` |
+| `ifPresent(n -> ...)` | Runs the code | Does nothing |
+| `orElseThrow(() -> new X())` | The value | Throws your exception |
+| `map(s -> s.toUpperCase())` | Changed value, in an `Optional` | Stays empty |
+
+`orElse()` is the most common:
+
+```java
+String result = names.stream()
+                     .filter(s -> s.contains("z"))
+                     .findFirst()
+                     .orElse("Not found");
+```
+
+Avoid `get()` without checking first. It only replaces one exception with another.
+
+| Create with | When |
+|---|---|
+| `Optional.of(x)` | `x` is never `null`; otherwise it throws an exception |
+| `Optional.ofNullable(x)` | `x` may be `null` |
+| `Optional.empty()` | No value |
+
+Use `Optional` as a **return type**, not for variables of a class or parameters. In Spring Data JPA, `findById(id)` returns an `Optional`, so you will often write `.orElseThrow(...)`.
+
+## 86. Method and Constructor References
+
+If a lambda only calls one existing method, you can write its name with `::`. There are no brackets, because you are not calling it. You are telling Java which method to use.
+
+### Method reference
+
+```java
+List<String> names = Arrays.asList("Navin", "Laxmi", "John");
+
+// 1. Lambda
+List<String> upper = names.stream().map(name -> name.toUpperCase()).toList();
+
+// 2. Method reference
+List<String> upper = names.stream().map(String::toUpperCase).toList();
+
+upper.forEach(System.out::println);  // NAVIN, LAXMI, JOHN
+```
+
+| Kind | Lambda | Reference |
+|---|---|---|
+| Static method | `(a, b) -> Integer.sum(a, b)` | `Integer::sum` |
+| Method of a certain object | `n -> System.out.println(n)` | `System.out::println` |
+| Method of each value | `s -> s.toUpperCase()` | `String::toUpperCase` |
+| Constructor | `n -> new Student(n)` | `Student::new` |
+
+It does not work if the lambda does more, such as `n -> n * 2` or `n -> System.out.println("Hi " + n)`.
+
+### Constructor reference
+
+Create a `Student` from each name:
+
+```java
+class Student {
+    String name;
+    Student(String name) { this.name = name; }
+}
+```
+
+```java
+// 1. Loop
+List<Student> students = new ArrayList<>();
+for (String name : names) {
+    students.add(new Student(name));
+}
+
+// 2. Stream with a lambda
+List<Student> students = names.stream()
+                              .map(name -> new Student(name))
+                              .toList();
+
+// 3. Constructor reference
+List<Student> students = names.stream()
+                              .map(Student::new)
+                              .toList();
+```
+
+Java chooses the constructor that fits. Here `map` gives one `String`, so it uses `Student(String name)`. If there is no such constructor, you get a compile error.
+
+In Spring Boot, this is common for changing one type of object to another: `users.stream().map(UserDto::new).toList()`.
+
+## 87. `var`: Local Variable Type Inference (LVTI)
+
+Since Java 10, you can write `var` instead of the type of a **local variable**. The compiler works out (**infers**) the type from the value.
+
+```java
+int num = 8;       // you write the type
+var num = 8;       // the compiler finds int
+
+ArrayList<Integer> nums = new ArrayList<Integer>();
+var nums = new ArrayList<Integer>();   // less repetition
+```
+
+### Java is still statically typed
+
+In a **statically typed** language, every variable has a fixed type at compile time. `var` does not change that:
+
+```java
+var num = 8;       // num is an int from now on
+num = "Navin";     // error: String cannot be converted to int
+```
+
+This is different from JavaScript's `var`, where the type can change. It is like `auto` in C++.
+
+### Where it works
+
+| Code | Works? | Reason |
+|---|---|---|
+| `var x = 5;` in a method | Yes | Local variable with a value |
+| `for (var n : nums)` | Yes | Local variable |
+| `var x;` | No | No value to infer from |
+| `var x = null;` | No | `null` has no useful type |
+| `var x = {1, 2};` | No | Use `new int[]{1, 2}` |
+| `var x = () -> 5;` | No | A lambda needs to know its interface |
+| Instance variable | No | Only for local variables |
+| Method parameter or return type | No | Only for local variables |
+
+### `var` as a name
+
+```java
+int var = 5;       // works: a variable can be named var
+class var { }      // error: a class cannot
+```
+
+`var` is not a full keyword. Java kept it allowed as a variable name so that old code still compiles. Do not use it as a name in new code.
+
+**When to use it:** when the type is clear from the right side, such as `var list = new ArrayList<String>();`. Avoid it when the type is not clear, such as `var result = process();`.
+
+**Easy to get wrong:** `var list = new ArrayList<>();` gives an `ArrayList<Object>`. Put the type in the `< >`.
+
+## 88. Sealed Classes
+
+With `final`, **nobody** can extend a class. Without it, **everybody** can. A **sealed** class (Java 17) is in between: only the classes you list can extend it.
+
+```java
+sealed class Vehicle permits Car, Bike {
+}
+
+final class Car extends Vehicle {       // nobody can extend Car
+}
+
+non-sealed class Bike extends Vehicle { // anybody can extend Bike
+}
+
+class SportsBike extends Bike {         // works
+}
+
+class Donkey extends Vehicle {          // error: not in the permits list
+}
+```
+
+```text
+Vehicle (sealed)
+├── Car   (final)        closed
+└── Bike  (non-sealed)   open again
+    └── SportsBike
+```
+
+### Every permitted subclass must choose one
+
+| Modifier | Meaning |
+|---|---|
+| `final` | Cannot be extended |
+| `sealed` | Can be extended, but only by its own `permits` list |
+| `non-sealed` | Can be extended by anyone |
+
+Without one of these, you get the error `sealed, non-sealed or final modifiers expected`.
+
+### Rules
+
+- Every class in `permits` must really extend the sealed class directly.
+- They must be in the same package, or in the same module if you use modules.
+- If all the subclasses are in the same file, you can leave out `permits`.
+
+### With `extends` and `implements`
+
+A sealed class can still extend a class and implement interfaces. `permits` comes **last**:
+
+```java
+sealed class A extends Thread implements Cloneable permits B, C {
+}
+non-sealed class B extends A { }
+final class C extends A { }
+```
+
+`Thread` and `Cloneable` are only examples here. `Cloneable` is a marker interface that allows objects to be copied with `clone()`.
+
+### Sealed interfaces
+
+```java
+sealed interface X permits Y {
+}
+
+non-sealed interface Y extends X {
+}
+```
+
+An interface can be `sealed` or `non-sealed` but **not `final`**, because an interface exists to be implemented. A class or record that implements a sealed interface must be listed in `permits` too.
+
+### Why it is useful
+
+The compiler knows every possible subclass, so `switch` (Java 21) needs no `default`:
+
+```java
+sealed interface Shape permits Circle, Square { }
+record Circle(double r) implements Shape { }
+record Square(double side) implements Shape { }
+
+static double area(Shape s) {
+    return switch (s) {
+        case Circle c -> Math.PI * c.r() * c.r();
+        case Square q -> q.side() * q.side();
+    };
+}
+```
+
+If you add a new shape later, the compiler shows every `switch` that must be updated.
+
+## 89. Records
+
+Many classes only **carry data**: from a database, a file or a web request. For that, you need a lot of code:
+
+```java
+class Student {
+    private final int id;
+    private final String name;
+
+    public Student(int id, String name) {
+        this.id = id;
+        this.name = name;
+    }
+
+    public int getId() { return id; }
+    public String getName() { return name; }
+
+    @Override public boolean equals(Object o) { /* compare id and name */ }
+    @Override public int hashCode() { /* from id and name */ }
+    @Override public String toString() { /* id and name */ }
+}
+```
+
+A **record** (Java 16) does the same in one line:
+
+```java
+record Student(int id, String name) { }
+```
+
+```java
+Student s1 = new Student(1, "Navin");
+Student s2 = new Student(1, "Navin");
+
+System.out.println(s1);             // Student[id=1, name=Navin]
+System.out.println(s1.name());      // Navin: name(), not getName()
+System.out.println(s1.equals(s2));  // true
+System.out.println(s1 == s2);       // false
+```
+
+### What Java creates for you
+
+| | |
+|---|---|
+| Variables | `private final`, one for each item in the brackets |
+| Constructor | With all the values |
+| Methods to read | `id()` and `name()`, without `get` |
+| `equals()`, `hashCode()`, `toString()` | Based on all the values |
+
+There are **no setters**: a record cannot be changed after it is created. Because `equals()` and `hashCode()` are correct, a `HashSet` finds duplicate records.
+
+### Canonical constructor
+
+The **canonical constructor** takes all the values of the record. Java writes it for you, but you can write it yourself to check the values:
+
+```java
+// Long form
+record Student(int id, String name) {
+    public Student(int id, String name) {
+        if (id == 0) throw new IllegalArgumentException("id cannot be zero");
+        this.id = id;
+        this.name = name;
+    }
+}
+
+// Compact form: no parameters, no assignments
+record Student(int id, String name) {
+    public Student {
+        if (id == 0) throw new IllegalArgumentException("id cannot be zero");
+    }
+}
+```
+
+In the compact form, Java sets `this.id` and `this.name` at the end.
+
+Any other constructor must call another one with `this(...)`:
+
+```java
+record Student(int id, String name) {
+    public Student() {
+        this(1, "Unknown");
+    }
+}
+```
+
+### What a record can and cannot do
+
+| Can | Cannot |
+|---|---|
+| Have methods | Extend a class (it already extends `java.lang.Record`) |
+| Implement interfaces | Be extended (it is `final`) |
+| Have `static` variables | Have extra instance variables |
+| Have more constructors | Change its values |
+
+**Easy to get wrong:** the variables are `final`, but an object inside can still change. With `record Team(List<String> names)`, `team.names().add("x")` works if the list can be changed.
+
+In Spring Boot, records are a good choice for **DTOs** (Data Transfer Objects), the data a request or response carries. Do not use them for Hibernate or JPA entities, which need a no-argument constructor and values that can change.
+
+## 90. Reading Java's Own Source and Documentation
+
+In the video, the lecturer opens files such as `Consumer.java`. He did not write them. They are **Java's own source code**, which comes with the JDK. The long comments are the documentation, called **Javadoc**.
+
+### How to open them
+
+| Way | How |
+|---|---|
+| See a short description | Keep the mouse over the name |
+| Open the source | **Ctrl + click** the name, or press **F12** |
+| Find a class by name | **Ctrl + T** |
+| See all methods in the file | **Ctrl + Shift + O** |
+| In the browser | [Java 25 API documentation](https://docs.oracle.com/en/java/javase/25/docs/api/) |
+| Only the list of methods | `javap java.util.function.Predicate` in the terminal |
+
+### How to read one
+
+This is the real `Consumer.java` from the JDK, shortened:
+
+```java
+/**
+ * Represents an operation that accepts a single input argument and returns no
+ * result.                                              ← what it is for
+ *
+ * @param <T> the type of the input to the operation    ← what T means
+ *
+ * @since 1.8                                           ← added in Java 8
+ */
+@FunctionalInterface                                    // can be a lambda
+public interface Consumer<T> {
+
+    /**
+     * Performs this operation on the given argument.
+     *
+     * @param t the input argument
+     */
+    void accept(T t);                                   // the abstract method
+
+    default Consumer<T> andThen(Consumer<? super T> after) { ... }
+}
+```
+
+Read in this order:
+
+1. The **first sentence**: what is it for?
+2. `interface`, `class`, `final`, `extends`, `implements`: what kind of thing is it?
+3. `@FunctionalInterface`: can you use a lambda?
+4. The methods **without a body**: what must you write?
+5. The `default` methods: what do you get for free?
+
+| Tag | Tells |
+|---|---|
+| `@since` | Version in which it was added; `1.8` means Java 8 |
+| `@param` | What a parameter means |
+| `@return` | What is returned |
+| `@throws` | Which exceptions can happen, and when |
+| `@see` | Related classes or methods |
+| `@deprecated` | Do not use any more, and what to use instead |
+
+`T` is a placeholder for a type. `T`, `E` (element), `K` (key), `V` (value) and `R` (result) are common names. `? super T` means "T or one of its parents"; you can ignore it for now.
+
+You can write Javadoc for your own code too. Type `/**` above a method and press Enter in VS Code.
+
+### Interfaces from this course
+
+| Interface | Since | Abstract method | Also has |
+|---|---|---|---|
+| `Runnable` | 1.0 | `void run()` | |
+| `Cloneable` | 1.0 | None (marker) | |
+| `Comparable<T>` | 1.2 | `int compareTo(T o)` | |
+| `Comparator<T>` | 1.2 | `int compare(T a, T b)` | `reversed()`, `comparing()` |
+| `AutoCloseable` | 7 | `void close()` | |
+| `Consumer<T>` | 8 | `void accept(T t)` | `andThen()` |
+| `Predicate<T>` | 8 | `boolean test(T t)` | `and()`, `or()`, `negate()` |
+| `Function<T, R>` | 8 | `R apply(T t)` | `andThen()`, `compose()` |
+| `BinaryOperator<T>` | 8 | `T apply(T a, T b)` | `minBy()`, `maxBy()` |
+
+### When features were added
+
+| Version | Features in these notes |
+|---|---|
+| 1.2 | Collections: `List`, `Set`, `Map` |
+| 5 | Generics, enums, annotations, autoboxing, enhanced `for`, `Scanner` |
+| 7 | try-with-resources, `switch` with `String`, `0b101`, `1_000` |
+| **8 (LTS)** | Lambdas, streams, `Optional`, method references, `default` methods |
+| 9 | JShell, `List.of()` |
+| 10 | `var` |
+| **11 (LTS)** | Run a file directly: `java Hello.java` |
+| 14 | `switch` with `->` |
+| 15 | Text blocks `"""` |
+| 16 | Records, `instanceof` with a variable, `stream.toList()` |
+| **17 (LTS)** | Sealed classes; the minimum for Spring Boot 3 and 4 |
+| **21 (LTS)** | `switch` with types, virtual threads |
+| **25 (LTS)** | Short `void main()`, code before `super()` |
+
+**LTS** (Long-Term Support) versions get updates for years, so companies mostly use these. You have Java 25.
+
 ## Quick Revision
 
 | Term | One line |
@@ -4360,6 +5100,21 @@ studs.sort(Comparator.comparing((Student s) -> s.age).reversed());  // oldest fi
 | `HashMap` / `TreeMap` | No order / sorted by key |
 | Iterator | Goes through a collection one value at a time |
 | `Comparable` / `Comparator` | Order inside the class / order outside the class |
+| `Consumer` / `Predicate` / `Function` | Takes a value / returns true or false / returns a new value |
+| Stream | Flow of values; used once; does not change the list |
+| `filter` / `map` / `reduce` | Keep some / change each / combine into one |
+| Intermediate / terminal | Returns a stream, lazy / gives the result and starts the work |
+| `parallelStream()` | Uses several threads; good only for heavy work |
+| Unix epoch | 1 January 1970, 00:00 UTC; computers count time from here |
+| `Optional` | Box with a value or empty; helps avoid `null` |
+| Method reference | `String::toUpperCase`, instead of a lambda that only calls one method |
+| Constructor reference | `Student::new` |
+| `var` | Compiler finds the type of a local variable; the type stays fixed |
+| Sealed class | Only the classes in `permits` can extend it |
+| `non-sealed` | Opens a permitted subclass to everyone again |
+| Record | Short class that carries data and cannot be changed |
+| Canonical constructor | Takes all the values of a record |
+| Javadoc / `@since` | Documentation in the source / version in which it was added |
 
 ## Check Yourself
 
@@ -4452,6 +5207,21 @@ studs.sort(Comparator.comparing((Student s) -> s.age).reversed());  // oldest fi
 87. What happens if you `put()` a key that already exists?
 88. Does `Map` extend `Collection`?
 89. When would you use `Comparator` instead of `Comparable`?
+90. Why can you pass a lambda to `forEach()`?
+91. What happens if you use the same stream twice?
+92. Which interfaces do `filter` and `map` need, and what do their methods return?
+93. In `reduce(0, (c, e) -> c + e)`, what are `0`, `c` and `e`?
+94. Why does a stream with only `filter()` do nothing?
+95. Is `parallelStream()` always faster?
+96. What is the difference between `get()` and `orElse()` on an empty `Optional`?
+97. Write `names.forEach(n -> System.out.println(n));` as a method reference.
+98. Does `var` make Java dynamically typed?
+99. Why is `var x;` an error?
+100. Which three modifiers can a permitted subclass have?
+101. Why can a sealed interface's child interface not be `final`?
+102. How do you read the `name` of a record, and how do you change it?
+103. What is a canonical constructor?
+104. You open `Predicate.java` and see `@since 1.8`. What does it mean?
 
 <details>
 <summary>Answers</summary>
@@ -4545,5 +5315,20 @@ studs.sort(Comparator.comparing((Student s) -> s.age).reversed());  // oldest fi
 87. The old value is replaced, and `put()` returns the old value.
 88. No. It stores pairs, so it is a separate interface.
 89. When you need several orders, or cannot change the class.
+90. It needs a `Consumer`, which is a functional interface with one abstract method, `accept()`.
+91. You get an `IllegalStateException`. Call `stream()` again for a new one.
+92. `filter` needs a `Predicate`, and `test()` returns a `boolean`. `map` needs a `Function`, and `apply()` returns the new value.
+93. `0` is the starting value, `c` is the result so far and `e` is the next element.
+94. `filter()` is an intermediate operation. Streams are lazy and wait for a terminal operation.
+95. No. Splitting the work costs time, so small tasks gain nothing.
+96. `get()` throws `NoSuchElementException`. `orElse()` returns the value you give it.
+97. `names.forEach(System.out::println);`
+98. No. The compiler fixes the type once, at compile time, and it cannot change.
+99. There is no value from which the compiler can find the type.
+100. `final`, `sealed` or `non-sealed`.
+101. An interface exists to be implemented or extended, so `final` would make it useless. Use `sealed` or `non-sealed`.
+102. Read it with `s.name()`. You cannot change it; create a new record instead.
+103. The constructor with all the values of the record. Java writes it unless you do.
+104. It was added in Java 8, so older versions do not have it.
 
 </details>
