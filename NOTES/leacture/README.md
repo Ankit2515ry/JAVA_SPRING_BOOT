@@ -6,7 +6,7 @@ One file for each part of the [video](https://www.youtube.com/watch?v=q6z_UCBM5E
 |---|---|---|---|---|
 | 1 | [Core Java](01_core_java.md) | [00:00:00](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=0s) | [Javacode](https://github.com/navinreddy20/Javacode) | Done |
 | 2 | [Maven](02_maven.md) | [13:32:51](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=48771s) | - | Done |
-| 3 | [Gradle](03_gradle.md) | [15:42:13](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=56533s) | - | Not started |
+| 3 | [Gradle](03_gradle.md) | [15:42:13](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=56533s) | - | Done |
 | 4 | [JUnit](04_junit.md) | [16:13:17](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=58397s) | - | Not started |
 | 5 | [Git](05_git.md) | [19:04:46](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=68686s) | - | Not started |
 | 6 | [DSA](06_dsa.md) | [21:05:16](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=75916s) | - | Not started |
