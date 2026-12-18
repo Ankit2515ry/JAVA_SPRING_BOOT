@@ -21,8 +21,8 @@ One file for each part of the [video](https://www.youtube.com/watch?v=q6z_UCBM5E
 | 15 | [Spring Data JPA](15_spring_data_jpa.md) | [39:24:38](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=141878s) | [spring6-course](https://github.com/navinreddy20/spring6-course), [spring6yt](https://github.com/navinreddy20/spring6yt) | Done |
 | 16 | [Project Using Spring Boot MVC](16_spring_boot_mvc_project.md) | [39:55:47](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=143747s) | [spring6yt](https://github.com/navinreddy20/spring6yt) | Done |
 | 17 | [Spring Security](17_spring_security.md) | [41:40:32](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=150032s) | [spring6yt](https://github.com/navinreddy20/spring6yt) | Done |
-| 18 | [JWT](18_jwt.md) | [43:36:28](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=156988s) | - | Not started |
-| 19 | [OAuth2](19_oauth2.md) | [44:40:32](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=160832s) | - | Not started |
+| 18 | [JWT](18_jwt.md) | [43:36:28](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=156988s) | [spring6yt](https://github.com/navinreddy20/spring6yt) | Done |
+| 19 | [OAuth2](19_oauth2.md) | [44:40:32](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=160832s) | [spring6yt](https://github.com/navinreddy20/spring6yt) | Done |
 | 20 | [Logging in Java Using Log4j](20_log4j.md) | [44:56:28](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=161788s) | - | Not started |
 | 21 | [Spring Boot MongoDB Full Project](21_spring_boot_mongodb_project.md) | [46:03:03](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=165783s) | - | Not started |
 | 22 | [Docker for Java Developers](22_docker.md) | [47:18:23](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=170303s) | - | Not started |
