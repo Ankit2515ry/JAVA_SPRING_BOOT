@@ -12,8 +12,8 @@ One file for each part of the [video](https://www.youtube.com/watch?v=q6z_UCBM5E
 | 6 | [DSA](06_dsa.md) | [21:05:16](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=75916s) | [DSA-Codes-in-Java](https://github.com/navinreddy20/DSA-Codes-in-Java) | Done |
 | 7 | [JDBC](07_jdbc.md) | [26:12:28](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=94348s) | [Javacode](https://github.com/navinreddy20/Javacode) | Done |
 | 8 | [Servlets and JSP](08_servlets_jsp.md) | [28:39:36](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=103176s) | - | Done |
-| 9 | [REST API and Web Services](09_rest_api_web_services.md) | [32:08:43](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=115723s) | - | Not started |
-| 10 | [What Is an ORM Tool?](10_orm.md) | [34:43:17](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=124997s) | - | Not started |
+| 9 | [REST API and Web Services](09_rest_api_web_services.md) | [32:08:43](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=115723s) | [spring6yt](https://github.com/navinreddy20/spring6yt) | Done |
+| 10 | [What Is an ORM Tool?](10_orm.md) | [34:43:17](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=124997s) | [hibernateyt](https://github.com/navinreddy20/hibernateyt) (uses it) | Done |
 | 11 | [Hibernate](11_hibernate.md) | [34:53:11](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=125591s) | [hibernateyt](https://github.com/navinreddy20/hibernateyt) | Not started |
 | 12 | [Spring Framework](12_spring_framework.md) | [35:44:49](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=128689s) | [spring6yt](https://github.com/navinreddy20/spring6yt) | Not started |
 | 13 | [Spring REST API Using Spring Boot](13_spring_boot_rest_api.md) | [37:38:20](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=135500s) | - | Not started |
