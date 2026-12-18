@@ -10,7 +10,7 @@ One file for each part of the [video](https://www.youtube.com/watch?v=q6z_UCBM5E
 | 4 | [JUnit](04_junit.md) | [16:13:17](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=58397s) | - | Done |
 | 5 | [Git](05_git.md) | [19:04:46](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=68686s) | - | Done |
 | 6 | [DSA](06_dsa.md) | [21:05:16](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=75916s) | [DSA-Codes-in-Java](https://github.com/navinreddy20/DSA-Codes-in-Java) | Done |
-| 7 | [JDBC](07_jdbc.md) | [26:12:28](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=94348s) | [Javacode](https://github.com/navinreddy20/Javacode) | Not started |
+| 7 | [JDBC](07_jdbc.md) | [26:12:28](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=94348s) | [Javacode](https://github.com/navinreddy20/Javacode) | Done |
 | 8 | [Servlets and JSP](08_servlets_jsp.md) | [28:39:36](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=103176s) | - | Not started |
 | 9 | [REST API and Web Services](09_rest_api_web_services.md) | [32:08:43](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=115723s) | - | Not started |
 | 10 | [What Is an ORM Tool?](10_orm.md) | [34:43:17](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=124997s) | - | Not started |
