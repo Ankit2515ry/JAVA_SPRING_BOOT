@@ -19,7 +19,7 @@ One file for each part of the [video](https://www.youtube.com/watch?v=q6z_UCBM5E
 | 13 | [Spring REST API Using Spring Boot](13_spring_boot_rest_api.md) | [37:38:20](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=135500s) | [spring6yt](https://github.com/navinreddy20/spring6yt) | Done |
 | 14 | [Spring JDBC](14_spring_jdbc.md) | [38:55:14](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=140114s) | [spring6-course](https://github.com/navinreddy20/spring6-course) | Done |
 | 15 | [Spring Data JPA](15_spring_data_jpa.md) | [39:24:38](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=141878s) | [spring6-course](https://github.com/navinreddy20/spring6-course), [spring6yt](https://github.com/navinreddy20/spring6yt) | Done |
-| 16 | [Project Using Spring Boot MVC](16_spring_boot_mvc_project.md) | [39:55:47](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=143747s) | - | Not started |
+| 16 | [Project Using Spring Boot MVC](16_spring_boot_mvc_project.md) | [39:55:47](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=143747s) | [spring6yt](https://github.com/navinreddy20/spring6yt) | Done |
 | 17 | [Spring Security](17_spring_security.md) | [41:40:32](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=150032s) | - | Not started |
 | 18 | [JWT](18_jwt.md) | [43:36:28](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=156988s) | - | Not started |
 | 19 | [OAuth2](19_oauth2.md) | [44:40:32](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=160832s) | - | Not started |
