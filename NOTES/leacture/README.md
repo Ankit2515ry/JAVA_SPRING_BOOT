@@ -14,7 +14,7 @@ One file for each part of the [video](https://www.youtube.com/watch?v=q6z_UCBM5E
 | 8 | [Servlets and JSP](08_servlets_jsp.md) | [28:39:36](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=103176s) | - | Done |
 | 9 | [REST API and Web Services](09_rest_api_web_services.md) | [32:08:43](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=115723s) | [spring6yt](https://github.com/navinreddy20/spring6yt) | Done |
 | 10 | [What Is an ORM Tool?](10_orm.md) | [34:43:17](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=124997s) | [hibernateyt](https://github.com/navinreddy20/hibernateyt) (uses it) | Done |
-| 11 | [Hibernate](11_hibernate.md) | [34:53:11](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=125591s) | [hibernateyt](https://github.com/navinreddy20/hibernateyt) | Not started |
+| 11 | [Hibernate](11_hibernate.md) | [34:53:11](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=125591s) | [hibernateyt](https://github.com/navinreddy20/hibernateyt) | Done |
 | 12 | [Spring Framework](12_spring_framework.md) | [35:44:49](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=128689s) | [spring6yt](https://github.com/navinreddy20/spring6yt) | Not started |
 | 13 | [Spring REST API Using Spring Boot](13_spring_boot_rest_api.md) | [37:38:20](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=135500s) | - | Not started |
 | 14 | [Spring JDBC](14_spring_jdbc.md) | [38:55:14](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=140114s) | - | Not started |
