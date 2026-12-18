@@ -23,8 +23,8 @@ One file for each part of the [video](https://www.youtube.com/watch?v=q6z_UCBM5E
 | 17 | [Spring Security](17_spring_security.md) | [41:40:32](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=150032s) | [spring6yt](https://github.com/navinreddy20/spring6yt) | Done |
 | 18 | [JWT](18_jwt.md) | [43:36:28](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=156988s) | [spring6yt](https://github.com/navinreddy20/spring6yt) | Done |
 | 19 | [OAuth2](19_oauth2.md) | [44:40:32](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=160832s) | [spring6yt](https://github.com/navinreddy20/spring6yt) | Done |
-| 20 | [Logging in Java Using Log4j](20_log4j.md) | [44:56:28](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=161788s) | - | Not started |
-| 21 | [Spring Boot MongoDB Full Project](21_spring_boot_mongodb_project.md) | [46:03:03](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=165783s) | - | Not started |
+| 20 | [Logging in Java Using Log4j](20_log4j.md) | [44:56:28](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=161788s) | - (no Log4j code in the lecturer repos; own examples) | Done |
+| 21 | [Spring Boot MongoDB Full Project](21_spring_boot_mongodb_project.md) | [46:03:03](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=165783s) | [SpringMongoDB](https://github.com/navinreddy20/SpringMongoDB), [UISpringMongodb](https://github.com/navinreddy20/UISpringMongodb) | Done |
 | 22 | [Docker for Java Developers](22_docker.md) | [47:18:23](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=170303s) | - | Not started |
 | 23 | [Cloud Deployment](23_cloud_deployment.md) | [49:30:26](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=178226s) | - | Not started |
 | 24 | [Spring AI](24_spring_ai.md) | [51:00:41](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=183641s) | [SpringAIwithModels](https://github.com/navinreddy20/SpringAIwithModels) | Not started |
