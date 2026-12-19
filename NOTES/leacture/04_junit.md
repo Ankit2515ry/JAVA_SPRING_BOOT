@@ -701,7 +701,7 @@ class ApiGatewayApplicationTests {
 
 The method is empty on purpose. `@SpringBootTest` starts the whole Spring application, so the test fails if it cannot start. This is an integration test.
 
-When a class needs a database or another service, developers use **Mockito** to make a fake one, called a **mock**.
+When a class needs a database or another service, developers use **Mockito** to make a fake one, called a **mock**. Mockito, `@WebMvcTest`, `@DataJpaTest` and `@SpringBootTest` are covered with a tested project in [32_training_module_extras.md §15](32_training_module_extras.md).
 
 ## 17. Reading JUnit's Own Source
 
