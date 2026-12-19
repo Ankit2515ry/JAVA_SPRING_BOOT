@@ -888,7 +888,7 @@ All seven repos linked in the video were checked, plus the lecturer's Java featu
 | [spring6yt](https://github.com/navinreddy20/spring6yt), other parts | Spring Boot parent, starters, `spring-boot-maven-plugin` |
 | [MicroserviceTutorials](https://github.com/navinreddy20/MicroserviceTutorials) | Four separate Maven projects, each with the Spring Cloud BOM |
 | [SpringAIwithModels](https://github.com/navinreddy20/SpringAIwithModels) | The Spring AI BOM and a version property |
-| [kafka-telusko](https://github.com/teluskoOrg/kafka-telusko) | Two separate Spring Boot projects, `producer` and `consumer`, each with its own wrapper |
+| [kafka-telusko](https://github.com/telusko-aliens/kafka-telusko) | Two separate Spring Boot projects, `producer` and `consumer`, each with its own wrapper |
 | [JavaNewFeatures](https://github.com/navinreddy20/JavaNewFeatures) | Only properties, no dependencies |
 
 Scopes you will see there:
