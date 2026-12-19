@@ -31,7 +31,7 @@ One file for each part of the [video](https://www.youtube.com/watch?v=q6z_UCBM5E
 | 25 | [DeepSeek Open Source Using Ollama and Spring AI](25_deepseek_ollama_spring_ai.md) | [51:47:59](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=186479s) | [SpringAI-Ollama-master](https://github.com/navinreddy20/SpringAI-Ollama-master) | Done |
 | 26 | [Microservices](26_microservices.md) | [52:08:08](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=187688s) | [MicroserviceTutorials](https://github.com/navinreddy20/MicroserviceTutorials) | Done |
 | 27 | [Spring Boot + Kafka](27_spring_boot_kafka.md) | [54:15:20](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=195320s) | [kafka-telusko](https://github.com/telusko-aliens/kafka-telusko) | Done |
-| 28 | [Linux](28_linux.md) | [55:34:32](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=200072s) | - | Not started |
+| 28 | [Linux](28_linux.md) | [55:34:32](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=200072s) | [devops-notes](https://github.com/navinreddy20/devops-notes) (lecturer's written notes; no code) | Done |
 | 29 | [Ansible](29_ansible.md) | [57:10:25](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=205825s) | - | Not started |
 | 30 | [Jenkins](30_jenkins.md) | [58:56:44](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=212204s) | - | Not started |
 | 31 | [Terraform](31_terraform.md) | [60:13:33](https://www.youtube.com/watch?v=q6z_UCBM5Ek&t=216813s) | - | Not started |
